@@ -17,6 +17,8 @@
 [ext_resource type="Shape3D" path="res://Resources/Collision/BengalNpcHullBody.tres" id="20_npc_body"]
 [ext_resource type="Shape3D" path="res://Resources/Collision/BengalNpcHullPort.tres" id="20_npc_port"]
 [ext_resource type="Shape3D" path="res://Resources/Collision/BengalNpcHullStarboard.tres" id="20_npc_starboard"]
+[ext_resource type="Script" path="res://Scripts/ShieldComponent.cs" id="40_shield"]
+[ext_resource type="PackedScene" path="res://Scenes/ShieldBubble.tscn" id="41_bubble"]
 
 [node name="BengalFighter" type="CharacterBody3D" unique_id=941056484 groups=["enemies"]]
 script = ExtResource("1_fighter")
@@ -42,8 +44,15 @@ shape = ExtResource("20_npc_starboard")
 
 [node name="LaserWeapon" parent="." unique_id=393343523 instance=ExtResource("3_laser")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -8.3)
-DPS = 10.0
+DPS = 20.0
 BeamColor = Color(0.972549, 0.384314, 0, 1)
+
+[node name="ShieldComponent" type="Node" parent="."]
+script = ExtResource("40_shield")
+MaxShield = 100.0
+
+[node name="ShieldBubble" parent="." instance=ExtResource("41_bubble")]
+transform = Transform3D(7.4, 0, 0, 0, 3.5, 0, 0, 0, 10.8, 0, 0, 0.8)
 
 [node name="StateMachine" type="Node" parent="." unique_id=1773697558]
 script = ExtResource("4_machine")

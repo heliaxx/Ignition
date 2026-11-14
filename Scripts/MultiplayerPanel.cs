@@ -389,7 +389,9 @@ public partial class MultiplayerPanel : Control
 		bool full = info.Members.Count >= NetworkManager.MaxPlayers;
 		_joinLobby.Visible = !connected;
 		_joinLobby.Disabled = info.InMatch || full;
-		_joinLobby.Text = info.InMatch ? "IN MATCH" : full ? "FULL" : "JOIN";
+		if (info.InMatch) _joinLobby.Text = "IN MATCH";
+		else if (full) _joinLobby.Text = "FULL";
+		else _joinLobby.Text = "JOIN";
 		// Only the host starts a match; only the others have anything to declare.
 		_ready.Visible = connected && !hosting;
 		_ready.SetPressedNoSignal(match.IsReady(net.LocalPeerId));
@@ -402,10 +404,12 @@ public partial class MultiplayerPanel : Control
 		if (connected) _status.Text = Status(net, match);
 	}
 
-	private static string SessionTransportName() =>
-		SteamManager.Instance.LobbyId != 0 ? "STEAM"
-		: EosManager.Instance.InLobby ? "EOS"
-		: "ENET";
+	private static string SessionTransportName()
+	{
+		if (SteamManager.Instance.LobbyId != 0) return "STEAM";
+		if (EosManager.Instance.InLobby) return "EOS";
+		return "ENET";
+	}
 
 	private static string Status(NetworkManager net, MatchManager match)
 	{
@@ -490,12 +494,15 @@ public partial class MultiplayerPanel : Control
 		if (hosting) UpdatePickActions(info);
 	}
 
-	private static Label StateCell(LobbyInfo.Member member) => MenuUtils.Cell(member.State switch
+	private static Label StateCell(LobbyInfo.Member member)
 	{
-		LobbyInfo.MemberState.Host => "HOST",
-		LobbyInfo.MemberState.Ready => "READY",
-		_ => "NOT READY",
-	}, member.State == LobbyInfo.MemberState.Waiting ? Dim : Gold);
+		string text = "NOT READY";
+		if (member.State == LobbyInfo.MemberState.Host) text = "HOST";
+		else if (member.State == LobbyInfo.MemberState.Ready) text = "READY";
+
+		Color color = member.State == LobbyInfo.MemberState.Waiting ? Dim : Gold;
+		return MenuUtils.Cell(text, color);
+	}
 
 	// The host's picks. Kept across rebuilds, dropped for anyone who left.
 	private readonly HashSet<int> _picked = new();
@@ -563,9 +570,18 @@ public partial class MultiplayerPanel : Control
 		_ban.Disabled = !single;
 	}
 
-	private LobbyInfo.Member SinglePick(LobbyInfo info) => _picked.Count == 1
-		? info.Members.FirstOrDefault(m => m.PeerId == _picked.First() && m.State != LobbyInfo.MemberState.Host)
-		: null;
+	private LobbyInfo.Member SinglePick(LobbyInfo info)
+	{
+		if (_picked.Count != 1) return null;
+
+		int pickedId = _picked.First();
+		foreach (LobbyInfo.Member member in info.Members)
+		{
+			if (member.PeerId == pickedId && member.State != LobbyInfo.MemberState.Host)
+				return member;
+		}
+		return null;
+	}
 
 	private void ActOnSinglePick(LobbyInfo info, Action<LobbyInfo.Member> act)
 	{
@@ -629,14 +645,24 @@ public partial class MultiplayerPanel : Control
 		string query = text.StripEdges();
 		foreach (VBoxContainer box in new[] { _onlineBox, _offlineBox })
 		{
-			List<Node> live = box.GetChildren().Where(n => !n.IsQueuedForDeletion()).ToList();
-			bool any = false;
-			foreach (Button row in live.OfType<Button>())
+			bool anyMatch = false;
+			Label emptyLabel = null;
+			foreach (Node child in box.GetChildren())
 			{
-				row.Visible = row.GetMeta(FriendNameMeta).AsString().Contains(query, StringComparison.OrdinalIgnoreCase);
-				any |= row.Visible;
+				if (child.IsQueuedForDeletion()) continue;
+
+				if (child is Button row)
+				{
+					string friendName = row.GetMeta(FriendNameMeta).AsString();
+					row.Visible = friendName.Contains(query, StringComparison.OrdinalIgnoreCase);
+					if (row.Visible) anyMatch = true;
+				}
+				else if (child is Label label && emptyLabel == null)
+				{
+					emptyLabel = label;
+				}
 			}
-			live.OfType<Label>().First().Visible = !any;
+			emptyLabel.Visible = !anyMatch;
 		}
 	}
 

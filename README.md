@@ -33,7 +33,9 @@ and race through checkpoints - in your cockpit or from a cinematic external view
 | `Space` / `Alt` | Strafe up / down |
 | `Q` / `E` | Roll left / right |
 | `Tab` | Boost |
-| `Shift` | Precision stop |
+| `Ctrl` | Precision stop |
+| `Shift` + `A` / `W` / `D` | Put power to systems / engines / weapons |
+| `Shift` + `S` | Reset power |
 | `Z` | Flight assist on / off |
 | `X` | Relative mouse on / off (aim cursor re-centres or stays put) |
 | Left mouse | Fire gatling |

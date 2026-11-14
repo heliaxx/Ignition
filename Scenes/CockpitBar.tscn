@@ -66,7 +66,7 @@ font = ExtResource("2_font")
 outline_size = 4
 
 [node name="Value" type="Label3D" parent="." unique_id=542565294]
-transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -0.68, -0.34, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.775, 0, 0)
 double_sided = false
 modulate = Color(0.894118, 0.717647, 0.337255, 1)
 font = ExtResource("2_font")

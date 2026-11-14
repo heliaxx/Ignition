@@ -82,8 +82,10 @@ public partial class CockpitRadar : Node3D
 		}
 
 		// Farther contacts sit higher on the screen and are drawn first, so nearer ones cover them.
-		foreach (var c in contacts.Where(c => c.Local.Length() <= Range).OrderBy(c => c.Local.Z))
+		foreach (var c in contacts.OrderBy(contact => contact.Local.Z))
 		{
+			if (c.Local.Length() > Range) continue;
+
 			// Square-root range: a dogfight a few hundred metres out gets a third of the screen
 			// instead of a few pixels, while far contacts still fit. The half-radius ring is at a
 			// quarter of Range.
@@ -122,7 +124,8 @@ public partial class CockpitRadar : Node3D
 		Vector2 flat = new(local.X, local.Z);
 		if (flat.Length() > 0.01f) _centerDirection = flat.Normalized();
 
-		Color color = MapCenterMarker with { A = Mathf.Clamp(fade, 0f, 1f) };
+		Color color = MapCenterMarker;
+		color.A = Mathf.Clamp(fade, 0f, 1f);
 		Vector2 foot = center + new Vector2(_centerDirection.X * radius, _centerDirection.Y * radius * Flatten);
 		Vector2 tip = KeepOnScreen(foot - new Vector2(0, local.Y / distance * radius), size);
 		if (local.Y >= 0) _display.DrawLine(foot, tip, color, 4f);

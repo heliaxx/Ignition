@@ -26,7 +26,7 @@ public partial class ConfigFileHandler
 		{ "strafe_left",     "A"       },
 		{ "strafe_right",    "D"       },
 		{ "boost",           "tab"     },
-		{ "stop",            "Shift"   },
+		{ "stop",            "Ctrl"    },
 		{ "relative_mouse",  "X"       },
 		{ "flight_assist",   "Z"       },
 		{ "camera_switch",   "C"       },
@@ -37,22 +37,26 @@ public partial class ConfigFileHandler
 		{ "target_cycle_all", "F"      },
 		{ "free_look",       "mouse_3" },
 		{ "scoreboard",      "F1"      },
+		{ "power_fill_systems", "Shift+A" },
+		{ "power_fill_engines", "Shift+W" },
+		{ "power_fill_weapons", "Shift+D" },
+		{ "power_balance",   "Shift+S" },
 	};
 
 	public void ResetControlSettings()
 	{
-		config.SetValue("controls", "relative_mouse",    DefaultRelativeMouse);
-		config.SetValue("controls", "aim_sensitivity",   DefaultAimSensitivity);
-		config.SetValue("controls", "aim_power_curve",   DefaultAimPowerCurve);
-		config.SetValue("controls", "aim_deadzone",      DefaultAimDeadzone);
-		config.SetValue("controls", "auto_center_speed", DefaultAutoCenterSpeed);
-		config.SetValue("controls", "throttle_mode", DefaultThrottleMode);
-		config.SetValue("controls", "show_aim_widget",  DefaultShowAimWidget);
-		config.SetValue("controls", "show_vector_indicator", DefaultShowVectorIndicator);
-		config.SetValue("controls", "toggle_partial", DefaultTogglePartial);
+		_config.SetValue("controls", "relative_mouse",    DefaultRelativeMouse);
+		_config.SetValue("controls", "aim_sensitivity",   DefaultAimSensitivity);
+		_config.SetValue("controls", "aim_power_curve",   DefaultAimPowerCurve);
+		_config.SetValue("controls", "aim_deadzone",      DefaultAimDeadzone);
+		_config.SetValue("controls", "auto_center_speed", DefaultAutoCenterSpeed);
+		_config.SetValue("controls", "throttle_mode", DefaultThrottleMode);
+		_config.SetValue("controls", "show_aim_widget",  DefaultShowAimWidget);
+		_config.SetValue("controls", "show_vector_indicator", DefaultShowVectorIndicator);
+		_config.SetValue("controls", "toggle_partial", DefaultTogglePartial);
 		foreach (var kvp in DefaultKeybindings)
-			config.SetValue("keybinding", kvp.Key, kvp.Value);
-		config.Save(SETTINGS_FILE_PATH);
+			_config.SetValue("keybinding", kvp.Key, kvp.Value);
+		_config.Save(SETTINGS_FILE_PATH);
 	}
 
 	private void EnsureControlDefaults()
@@ -60,8 +64,8 @@ public partial class ConfigFileHandler
 		bool changed = false;
 		void Ensure(string section, string key, Variant value)
 		{
-			if (config.HasSectionKey(section, key)) return;
-			config.SetValue(section, key, value);
+			if (_config.HasSectionKey(section, key)) return;
+			_config.SetValue(section, key, value);
 			changed = true;
 		}
 		Ensure("controls", "relative_mouse",    DefaultRelativeMouse);
@@ -75,7 +79,7 @@ public partial class ConfigFileHandler
 		Ensure("controls", "toggle_partial", DefaultTogglePartial);
 		foreach (var kvp in DefaultKeybindings)
 			Ensure("keybinding", kvp.Key, kvp.Value);
-		if (changed) config.Save(SETTINGS_FILE_PATH);
+		if (changed) _config.Save(SETTINGS_FILE_PATH);
 	}
 
 	public void SaveControlSettings(string key, Variant value)
@@ -103,7 +107,7 @@ public partial class ConfigFileHandler
 		string eventStr = "";
 
 		if (inputEvent is InputEventKey keyEvent)
-			eventStr = OS.GetKeycodeString(keyEvent.PhysicalKeycode);
+			eventStr = OS.GetKeycodeString(keyEvent.GetPhysicalKeycodeWithModifiers());
 		else if (inputEvent is InputEventMouseButton mouseEvent)
 			eventStr = $"mouse_{(int)mouseEvent.ButtonIndex}";
 
@@ -114,14 +118,14 @@ public partial class ConfigFileHandler
 	{
 		Dictionary<string, InputEvent> keybindings = new();
 
-		if (!config.HasSection("keybinding"))
+		if (!_config.HasSection("keybinding"))
 			return keybindings;
 
-		var keys = config.GetSectionKeys("keybinding");
+		var keys = _config.GetSectionKeys("keybinding");
 
 		foreach (string key in keys)
 		{
-			string eventStr = config.GetValue("keybinding", key).AsString();
+			string eventStr = _config.GetValue("keybinding", key).AsString();
 			InputEvent inputEvent;
 
 			if (eventStr.Contains("mouse_"))
@@ -136,15 +140,26 @@ public partial class ConfigFileHandler
 			}
 			else
 			{
-				inputEvent = new InputEventKey
-				{
-					PhysicalKeycode = OS.FindKeycodeFromString(eventStr)
-				};
+				inputEvent = KeyFromString(eventStr);
 			}
 
 			keybindings[key] = inputEvent;
 		}
 
 		return keybindings;
+	}
+
+	// Modifiers are stored in the keycode, so a single string is enough to save and restore a binding.
+	private static InputEventKey KeyFromString(string text)
+	{
+		long code = (long)OS.FindKeycodeFromString(text);
+		return new InputEventKey
+		{
+			PhysicalKeycode = (Key)(code & (long)KeyModifierMask.CodeMask),
+			ShiftPressed = (code & (long)KeyModifierMask.MaskShift) != 0,
+			CtrlPressed = (code & (long)KeyModifierMask.MaskCtrl) != 0,
+			AltPressed = (code & (long)KeyModifierMask.MaskAlt) != 0,
+			MetaPressed = (code & (long)KeyModifierMask.MaskMeta) != 0,
+		};
 	}
 }

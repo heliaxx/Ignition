@@ -308,13 +308,14 @@ volumetric_fog_length = 1500.0
 [node name="LevelDeathmatch" type="Node3D" unique_id=94291385]
 script = ExtResource("1_xijtb")
 ShiftOrigin = false
+BoundsRadius = 2500.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1773659853]
 environment = SubResource("Environment_r05y7")
 
 [node name="Player" parent="." unique_id=61359999 instance=ExtResource("5_3qx6a")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -500, 0, 0)
-UnlimitedMissiles = true
+MaxMissiles = 5
 UnlimitedGatlingAmmo = true
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1551429100]

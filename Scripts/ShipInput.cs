@@ -26,6 +26,10 @@ public struct ShipInput
 	public bool PrimaryFire;
 	public bool SecondaryFire;
 	public bool Boost;
+	public bool FillSystems;
+	public bool FillEngines;
+	public bool FillWeapons;
+	public bool PowerBalance;
 
 	// Clamps the axes; call on anything that did not come from this machine.
 	public ShipInput Sanitized()

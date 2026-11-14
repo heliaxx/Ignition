@@ -56,7 +56,7 @@ public partial class ChunkedAsteroidField : Node3D
     public bool AsteroidsDestroyable = true;
 
     [Export(PropertyHint.Range, "10,500,10")]
-    public int AsteroidHP = 40;
+    public int AsteroidHP = 30; // for an average-sized asteroid. Scaled linearly with individual size
 
     [ExportGroup("Spawn Clearance")]
     [Export]
@@ -88,6 +88,10 @@ public partial class ChunkedAsteroidField : Node3D
     private Material[] _asteroidMaterials;
     private Shape3D[] _collisionShapes;
     private float[] _meshRadii; // rough radius per variant at scale 1
+
+    private const string BurstScenePath = "res://Scenes/AsteroidBurst.tscn";
+    private const double BurstLifetime = 5.0;
+    private PackedScene _burstScene;
 
     // Loaded chunks: key = chunk coordinate hash
     private Dictionary<Vector3I, ChunkData> _loadedChunks = new();
@@ -726,7 +730,7 @@ public partial class ChunkedAsteroidField : Node3D
         if (_destroyedAsteroids.Contains(asteroidId)) return false;
 
         if (!_asteroidHealth.TryGetValue(asteroidId, out int hp))
-            hp = AsteroidHP;
+            hp = FullHealthOf(asteroidId);
 
         hp -= damage;
 
@@ -756,7 +760,45 @@ public partial class ChunkedAsteroidField : Node3D
             CreateCollisionBody(chunk);
         }
 
+        SpawnBurst(asteroidId);
         HideAsteroid(asteroidId);
+    }
+
+    // A flash and a cloud of dust. The effect is built for a rock of radius 1 and scaled to each individual one.
+    private void SpawnBurst(ulong asteroidId)
+    {
+        if (!TryGetRock(asteroidId, out AsteroidInstance rock)) return;
+
+        _burstScene ??= GD.Load<PackedScene>(BurstScenePath);
+        var burst = _burstScene.Instantiate<Node3D>();
+        AddChild(burst);
+        burst.Position = rock.Position;
+        burst.Scale = Vector3.One * rock.Scale * _meshRadii[rock.MeshVariant];
+        
+        foreach (Node child in burst.GetChildren())
+            if (child is GpuParticles3D particles) particles.Restart();
+        GetTree().CreateTimer(BurstLifetime).Timeout += () =>
+        {
+            if (IsInstanceValid(burst)) burst.QueueFree();
+        };
+    }
+
+    private int FullHealthOf(ulong asteroidId)
+    {
+        if (!TryGetRock(asteroidId, out AsteroidInstance rock)) return AsteroidHP;
+        float averageScale = (MinScale + MaxScale) * 0.5f;
+        return Mathf.Max(1, Mathf.RoundToInt(AsteroidHP * rock.Scale / averageScale));
+    }
+
+    private bool TryGetRock(ulong asteroidId, out AsteroidInstance rock)
+    {
+        rock = default;
+        if (!_slots.TryGetValue(asteroidId, out AsteroidSlot slot)) return false;
+        if (!_loadedChunks.TryGetValue(slot.Chunk, out ChunkData chunk)) return false;
+        int index = chunk.Asteroids.FindIndex(a => a.Id == asteroidId);
+        if (index < 0) return false;
+        rock = chunk.Asteroids[index];
+        return true;
     }
 
     // Collapses the rock's instance in whichever chunk this machine built it into.

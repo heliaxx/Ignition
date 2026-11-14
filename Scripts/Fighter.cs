@@ -5,8 +5,8 @@ using System.Collections.Generic;
 public partial class Fighter : CharacterBody3D, IDamageable
 {
     private const float MAX_HEALTH = 200f;
-    private float currentHealth = MAX_HEALTH;
-    public float CurrentHealthValue => currentHealth;
+    private float _currentHealth = MAX_HEALTH;
+    public float CurrentHealthValue => _currentHealth;
     public float MaxHealthValue => MAX_HEALTH;
 
     [Signal]
@@ -64,7 +64,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
     // takes BurstRecharge seconds, a shorter burst proportionally less. Once drained, it waits
     // for a full charge rather than flickering on the dregs.
     [Export] public float BurstDuration = 1f;
-    [Export] public float BurstRecharge = 3f;
+    [Export] public float BurstRecharge = 2f;
     [Export] public float FiringArc = 10f; // degrees - nose cone for firing; the laser only fires straight ahead
     [Export] public float FleeHealthThreshold = 0.3f;
     [Export] public float RecentHitWindow = 1.5f; // seconds a hit still counts as recent
@@ -136,8 +136,8 @@ public partial class Fighter : CharacterBody3D, IDamageable
     private ShipModel _model;
     private AudioStreamPlayer3D _engineSound;
 
-    private Node3D player;
-    private CharacterBody3D playerBody;
+    private Node3D _player;
+    private CharacterBody3D _playerBody;
 
     public override void _EnterTree() => _all.Add(this);
     public override void _ExitTree() => _all.Remove(this);
@@ -145,10 +145,10 @@ public partial class Fighter : CharacterBody3D, IDamageable
     public override void _Ready()
     {
         MatchStats.Register(this);
-        currentHealth = MAX_HEALTH;
+        _currentHealth = MAX_HEALTH;
         _laserCharge = BurstDuration;
-        player = GetNode<Node3D>("../Player"); // Adjust if player path changes
-        playerBody = player as CharacterBody3D;
+        _player = GetTree().GetFirstNodeInGroup("Player") as Node3D;
+        _playerBody = _player as CharacterBody3D;
         _laserNode = GetNodeOrNull<Node3D>("LaserWeapon");
         _firingArcCosThreshold = Mathf.Cos(Mathf.DegToRad(FiringArc));
         var thrusterMesh = GetNodeOrNull<MeshInstance3D>("ThrusterFlame");
@@ -170,7 +170,8 @@ public partial class Fighter : CharacterBody3D, IDamageable
     
     public void Reset()
     {
-        currentHealth = MAX_HEALTH;
+        _currentHealth = MAX_HEALTH;
+        GetNodeOrNull<ShieldComponent>("ShieldComponent")?.Reset();
         _isDead = false;
         Velocity = Vector3.Zero;
         _cacheValid = false;
@@ -247,13 +248,13 @@ public partial class Fighter : CharacterBody3D, IDamageable
 
     private void EnsureCacheValid()
     {
-        if (_cacheValid || player == null) return;
-        _cachedToPlayer = player.GlobalPosition - GlobalPosition;
+        if (_cacheValid || _player == null) return;
+        _cachedToPlayer = _player.GlobalPosition - GlobalPosition;
         _cachedDistanceSquared = _cachedToPlayer.LengthSquared();
         _cacheValid = true;
     }
 
-    public bool HasTarget() => player != null;
+    public bool HasTarget() => _player != null;
 
     public Vector3 ToPlayerVector()
     {
@@ -269,12 +270,12 @@ public partial class Fighter : CharacterBody3D, IDamageable
     
     public Vector3 GetPlayerVelocity()
     {
-        return playerBody?.Velocity ?? Vector3.Zero;
+        return _playerBody?.Velocity ?? Vector3.Zero;
     }
     
     public Vector3 GetPlayerPosition()
     {
-        return player?.GlobalPosition ?? GlobalPosition;
+        return _player?.GlobalPosition ?? GlobalPosition;
     }
     
     public Vector3 GetForward()
@@ -286,7 +287,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
     // skipFacing leaves rotation to the caller.
     public void PursuePlayer(float delta, bool skipFacing = false, Vector3 offset = default)
     {
-        if (player == null) return;
+        if (_player == null) return;
 
         Vector3 steering = SteeringBehaviors.Pursue(
             GlobalPosition, Velocity, MaxSpeed,
@@ -302,7 +303,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
     // Flee the player's predicted position.
     public void EvadePlayer(float delta)
     {
-        if (player == null) return;
+        if (_player == null) return;
 
         Vector3 steering = SteeringBehaviors.Evade(
             GlobalPosition, Velocity, MaxSpeed,
@@ -380,13 +381,13 @@ public partial class Fighter : CharacterBody3D, IDamageable
     // freely, and a fighter that strays from them is one the level cannot be finished without.
     private Vector3 Leash(Vector3 steering)
     {
-        if (!Engaged || player == null) return steering;
+        if (!Engaged || _player == null) return steering;
 
         Vector3 heading = GlobalPosition + Velocity * LeashLookAhead;
-        float beyond = heading.DistanceTo(player.GlobalPosition) - LeashRadius;
+        float beyond = heading.DistanceTo(_player.GlobalPosition) - LeashRadius;
         if (beyond <= 0f) return steering;
 
-        Vector3 back = SteeringBehaviors.Seek(GlobalPosition, player.GlobalPosition, MaxSpeed);
+        Vector3 back = SteeringBehaviors.Seek(GlobalPosition, _player.GlobalPosition, MaxSpeed);
         return steering.Lerp(back, Mathf.Clamp(beyond / LeashSoftness, 0f, 1f));
     }
 
@@ -486,7 +487,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
 
     public bool IsPlayerInFiringArc()
     {
-        if (player == null) return false;
+        if (_player == null) return false;
         Vector3 toPlayer = (GetPlayerPosition() - GlobalPosition).Normalized();
         float dot = GetForward().Dot(toPlayer);
         return dot >= _firingArcCosThreshold;
@@ -494,7 +495,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
 
     public void FaceTarget(float delta)
     {
-        if (player == null) return;
+        if (_player == null) return;
         Vector3 toPlayer = GetPlayerPosition() - GlobalPosition;
         if (toPlayer.LengthSquared() > 0.01f)
             FaceDirection(toPlayer, delta);
@@ -502,7 +503,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
 
     public float GetHealthPercent()
     {
-        return currentHealth / MAX_HEALTH;
+        return _currentHealth / MAX_HEALTH;
     }
 
     public bool TookRecentDamage => _tookRecentDamage;
@@ -525,11 +526,11 @@ public partial class Fighter : CharacterBody3D, IDamageable
         if (source != null && source != this)
             LastAttacker = source;
 
-        currentHealth -= amount;
+        _currentHealth -= amount;
         _tookRecentDamage = true;
         _recentDamageTimer = RecentHitWindow;
 
-        if (currentHealth <= 0)
+        if (_currentHealth <= 0)
         {
             Die();
         }

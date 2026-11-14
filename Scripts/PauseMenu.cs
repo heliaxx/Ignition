@@ -9,8 +9,8 @@ public partial class PauseMenu : ColorRect
 	[Export] private Button quitButton;
 	[Export] private Button mainMenuButton;
 
-	private AudioStreamPlayer hoverSound;
-	private AudioStreamPlayer clickSound;
+	private AudioStreamPlayer _hoverSound;
+	private AudioStreamPlayer _clickSound;
 
 	private PlayerShip LocalShip => (GetTree().CurrentScene as BaseLevel)?.LocalShip;
 
@@ -28,15 +28,15 @@ public partial class PauseMenu : ColorRect
 			return;
 		}
 
-		hoverSound = new AudioStreamPlayer();
-		hoverSound.Bus = "SFX";
-		AddChild(hoverSound);
-		hoverSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/hover_menu_sound.mp3");
+		_hoverSound = new AudioStreamPlayer();
+		_hoverSound.Bus = "SFX";
+		AddChild(_hoverSound);
+		_hoverSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/hover_menu_sound.mp3");
 
-		clickSound = new AudioStreamPlayer();
-		clickSound.Bus = "SFX";
-		AddChild(clickSound);
-		clickSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/click_sound_menu2.mp3");
+		_clickSound = new AudioStreamPlayer();
+		_clickSound.Bus = "SFX";
+		AddChild(_clickSound);
+		_clickSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/click_sound_menu2.mp3");
 
 		continueButton.Pressed += () => Unpause();
 		optionsButton.Pressed += () =>
@@ -61,9 +61,8 @@ public partial class PauseMenu : ColorRect
 		GetTree().Paused = false;
 		if (LocalShip != null) LocalShip.InputSuspended = false;
 		// A ship parked at the end of a match stays suspended and leaves the cursor to the scoreboard.
-		Input.MouseMode = LocalShip is { InputSuspended: true }
-			? Input.MouseModeEnum.Visible
-			: Input.MouseModeEnum.Captured;
+		bool stillSuspended = LocalShip != null && LocalShip.InputSuspended;
+		Input.MouseMode = stillSuspended ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
 		SetProcess(false);
 		Visible = false;
 	}
@@ -109,6 +108,6 @@ public partial class PauseMenu : ColorRect
 
 	private void Click()
 	{
-		clickSound.Play();
+		_clickSound.Play();
 	}
 }

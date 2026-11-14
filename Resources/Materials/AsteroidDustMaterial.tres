@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://chhc8hjmkcxhq" path="res://Shaders/ExplosionCloud.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://l5nvmqmg5duj" path="res://Imports/Images/T_cloudy_noise_211c.png" id="2_cloud"]
+[ext_resource type="Texture2D" uid="uid://bqdcg3tgk0leg" path="res://Imports/Images/T_MarbleNoise_tiled.png" id="3_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/cloud_tex = ExtResource("2_cloud")
+shader_parameter/noise_tex = ExtResource("3_noise")
+shader_parameter/smoke_color = Color(0.46, 0.43, 0.39, 1)
+shader_parameter/emission_strength = 0.0
+shader_parameter/cloud_speed = 0.1
+shader_parameter/cloud_contrast = 4.0
+shader_parameter/opacity = 0.7
+shader_parameter/light_dir = Vector3(0.4, 0.7, 0.5)
+shader_parameter/shade_strength = 0.75

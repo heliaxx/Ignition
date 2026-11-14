@@ -33,15 +33,22 @@ public record LobbyInfo(string Host, IReadOnlyList<LobbyInfo.Member> Members, in
 	{
 		NetworkManager net = NetworkManager.Instance;
 		MatchManager match = MatchManager.Instance;
-		var members = net.Peers.OrderBy(id => id)
-			.Select(id => new Member(net.NameOf(id),
-				id == ServerPeerId ? MemberState.Host
-				: match.IsReady(id) ? MemberState.Ready
-				: MemberState.Waiting, id, match.LobbyTeamOf(id)))
-			.ToList();
+		var members = new List<Member>();
+		foreach (int peerId in net.Peers.OrderBy(id => id))
+		{
+			members.Add(new Member(net.NameOf(peerId), MemberStateOf(peerId), peerId, match.LobbyTeamOf(peerId)));
+		}
+
 		string code = EosManager.Instance.InLobby ? EosManager.Instance.LobbyCode : "";
 		return new LobbyInfo(net.NameOf(ServerPeerId), members, match.KillLimit, match.TimeLimitMinutes,
 			match.InMatch, code, match.Mode);
+	}
+
+	private static MemberState MemberStateOf(int peerId)
+	{
+		if (peerId == ServerPeerId) return MemberState.Host;
+		if (MatchManager.Instance.IsReady(peerId)) return MemberState.Ready;
+		return MemberState.Waiting;
 	}
 
 	public Dictionary<string, string> ToData() => new()

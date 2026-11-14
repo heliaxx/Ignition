@@ -21,12 +21,14 @@ public partial class GimbalTarget : Node3D
 	public delegate void DiedEventHandler();
 
 	private Node3D _owner;
+	private ShieldComponent _ownerShield;
 	public Node3D TargetOwner => _owner;
 
 	public override void _Ready()
 	{
 		AddToGroup("gimbal_targets");
 		_owner = GetParentOrNull<Node3D>();
+		_ownerShield = _owner?.GetNodeOrNull<ShieldComponent>("ShieldComponent");
 
 		// Forward the parent's Died signal as our own, if it has one
 		if (_owner != null && _owner.HasSignal("Died"))
@@ -72,17 +74,24 @@ public partial class GimbalTarget : Node3D
 	// True if the owner exposes health for the target HUD bar.
 	public bool HasHealthData() => IsInstanceValid(_owner) && _owner is Fighter or PlayerShip;
 
-	public float GetCurrentHealth() => _owner switch
+	// The share of the owner's shield that is left, or null if it has no shield.
+	public float? GetShieldFraction()
 	{
-		Fighter fighter => fighter.CurrentHealthValue,
-		PlayerShip ship => ship.CurrentHealth,
-		_ => 0,
-	};
+		if (_ownerShield == null) return null;
+		return _ownerShield.Value / _ownerShield.MaxShield;
+	}
 
-	public float GetMaxHealth() => _owner switch
+	public float GetCurrentHealth()
 	{
-		Fighter fighter => fighter.MaxHealthValue,
-		PlayerShip ship => ship.MaxHealth,
-		_ => 1,
-	};
+		if (_owner is Fighter fighter) return fighter.CurrentHealthValue;
+		if (_owner is PlayerShip ship) return ship.CurrentHealth;
+		return 0;
+	}
+
+	public float GetMaxHealth()
+	{
+		if (_owner is Fighter fighter) return fighter.MaxHealthValue;
+		if (_owner is PlayerShip ship) return ship.MaxHealth;
+		return 1;
+	}
 }

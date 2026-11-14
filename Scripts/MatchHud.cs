@@ -61,8 +61,10 @@ public partial class MatchHud : CanvasLayer
 		_rival.Text = rival == Participants.None ? "" : Row(rival);
 	}
 
-	private static string Row(int id) =>
-		MatchStats.Entries.TryGetValue(id, out MatchStats.Entry entry)
-			? $"{entry.Name}  {entry.Kills}"
-			: "";
+	private static string Row(int id)
+	{
+		if (MatchStats.Entries.TryGetValue(id, out MatchStats.Entry entry))
+			return $"{entry.Name}  {entry.Kills}";
+		return "";
+	}
 }

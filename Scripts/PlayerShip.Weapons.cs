@@ -20,6 +20,8 @@ public partial class PlayerShip
     [Export] public bool UnlimitedGatlingAmmo = false;
     // Rounds for all guns together, split evenly between them.
     [Export] public int GatlingAmmo = 800;
+    // Taken from the weapon capacitor by every round; an empty capacitor holds fire.
+    [Export] public float GatlingEnergyPerShot = 1f;
 
     private GatlingWeapon[] _gatlings = Array.Empty<GatlingWeapon>();
     private const float HitSoundGap = 0.0f;
@@ -37,7 +39,8 @@ public partial class PlayerShip
     {
         if (!IsLocallyControlled || target is not (Fighter or PlayerShip)) return;
         // Friendly fire does no damage, so a hit of teammate isn't a confirmation.
-        if (target.GetNodeOrNull<GimbalTarget>("GimbalTarget") is { IsAlly: true }) return;
+        GimbalTarget marker = target.GetNodeOrNull<GimbalTarget>("GimbalTarget");
+        if (marker != null && marker.IsAlly) return;
         if (_hitSound == null || _sinceHitSound < HitSoundGap) return;
 
         _sinceHitSound = 0f;
@@ -58,8 +61,8 @@ public partial class PlayerShip
     // Nothing left to shoot with: every gun dry and no missiles.
     public bool OutOfAmmo => !UnlimitedAmmo && _currentAmmo <= 0 && !UnlimitedMissiles && _currentMissiles <= 0;
 
-    private double timeSinceLastShot = 0.0;
-    private double fireCooldown;
+    private double _timeSinceLastShot = 0.0;
+    private double _fireCooldown;
 
     private CockpitReadout _ammoReadout;
     private CockpitReadout _missilesReadout;
@@ -93,8 +96,8 @@ public partial class PlayerShip
             gun.AmmoChanged += (cur, max) => UpdateAmmoHUD();
         }
 
-        fireCooldown = _gatlings.Length > 0 ? 1.0 / _gatlings[0].FireRate : 0.1;
-        timeSinceLastShot = fireCooldown;
+        _fireCooldown = _gatlings.Length > 0 ? 1.0 / _gatlings[0].FireRate : 0.1;
+        _timeSinceLastShot = _fireCooldown;
 
         UpdateAmmoHUD();
         UpdateMissileHUD();
@@ -115,6 +118,8 @@ public partial class PlayerShip
 
         foreach (GatlingWeapon gun in _gatlings)
         {
+            if (!_power.TryDrawWeapon(GatlingEnergyPerShot)) return;
+
             Transform3D? muzzle = gun.FireOnce();
             if (muzzle.HasValue)
                 WeaponSync.Instance.ReportGatlingShot(Participants.IdOf(this), muzzle.Value, Velocity);
@@ -166,6 +171,13 @@ public partial class PlayerShip
         _ammoReadout.Value = UnlimitedAmmo ? "∞" : $"{_currentAmmo}/{_gatlings.Sum(gun => gun.MaxAmmo)}";
     }
 
+    // A full rack for a respawn.
+    private void ReloadMissiles()
+    {
+        _currentMissiles = MaxMissiles;
+        UpdateMissileHUD();
+    }
+
     private void UpdateMissileHUD()
     {
         if (_missilesReadout != null)
@@ -177,8 +189,19 @@ public partial class PlayerShip
     // Where the guns' aim lands on screen, averaged over the guns that are in view.
     public Vector2? GetGimbalAimScreenPos()
     {
-        Vector2[] points = _gatlings.Select(gun => gun.GetAimScreenPos()).Where(p => p.HasValue).Select(p => p.Value).ToArray();
-        return points.Length == 0 ? null : points.Aggregate(Vector2.Zero, (sum, p) => sum + p) / points.Length;
+        Vector2 sum = Vector2.Zero;
+        int gunsInView = 0;
+        foreach (GatlingWeapon gun in _gatlings)
+        {
+            Vector2? point = gun.GetAimScreenPos();
+            if (!point.HasValue) continue;
+
+            sum += point.Value;
+            gunsInView++;
+        }
+
+        if (gunsInView == 0) return null;
+        return sum / gunsInView;
     }
 
     private float BulletSpeed => _gatlings.Length > 0 ? _gatlings[0].BulletSpeed : 1600f;

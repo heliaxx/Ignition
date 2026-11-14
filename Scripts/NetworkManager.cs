@@ -4,7 +4,7 @@ using Godot;
 
 public partial class NetworkManager : Node
 {
-	private const string ProtocolVersion = "9";
+	private const string ProtocolVersion = "10";
 
 	// Sent by the host, so the client can tell he's been banned.
 	private const string BannedReply = "banned";
@@ -71,14 +71,25 @@ public partial class NetworkManager : Node
 
 	// A session is open from the moment a peer is created, which on the relay transports is
 	// well before the host answers, and stays open when it never does.
-	public bool IsConnected => IsActive && (Multiplayer.IsServer()
-		|| Multiplayer.MultiplayerPeer.GetConnectionStatus() == MultiplayerPeer.ConnectionStatus.Connected);
+	public bool IsConnected
+	{
+		get
+		{
+			if (!IsActive) return false;
+			if (Multiplayer.IsServer()) return true;
+			return Multiplayer.MultiplayerPeer.GetConnectionStatus() == MultiplayerPeer.ConnectionStatus.Connected;
+		}
+	}
 
 	public int LocalPeerId => IsActive ? Multiplayer.GetUniqueId() : 1;
 
 	public IReadOnlyCollection<int> Peers => _peers.Keys;
 
-	public string NameOf(int peerId) => _peers.TryGetValue(peerId, out string name) ? name : "?";
+	public string NameOf(int peerId)
+	{
+		if (_peers.TryGetValue(peerId, out string name)) return name;
+		return "?";
+	}
 
 	public string IdentityOf(int peerId) =>
 		IsActive ? PeerFactory.IdentityOf(Multiplayer.MultiplayerPeer, peerId) : "";
@@ -167,10 +178,12 @@ public partial class NetworkManager : Node
 
 	private void CloseConnection()
 	{
-		if (_sessionOpen)
-			Multiplayer.MultiplayerPeer?.Close();
-
+		MultiplayerPeer peer = _sessionOpen ? Multiplayer.MultiplayerPeer : null;
+		peer?.Close();
 		Multiplayer.MultiplayerPeer = null;
+
+		// Free the peer after the close, so it does not keep ended connections alive.
+		if (peer != null) Callable.From(peer.Dispose).CallDeferred();
 		_sessionOpen = false;
 		_peers.Clear();
 		_authenticated.Clear();
@@ -366,7 +379,10 @@ public partial class NetworkManager : Node
 	private void BroadcastRoster()
 	{
 		int[] ids = _peers.Keys.ToArray();
-		string[] names = ids.Select(id => _peers[id]).ToArray();
+		string[] names = new string[ids.Length];
+		for (int i = 0; i < ids.Length; i++)
+			names[i] = _peers[ids[i]];
+
 		Rpc(MethodName.SyncRoster, ids, names);
 	}
 

@@ -22,8 +22,14 @@ public class EnetPeerFactory : IPeerFactory
 		return null;
 	}
 
-	public string IdentityOf(MultiplayerPeer peer, int peerId) =>
-		(peer as ENetMultiplayerPeer)?.GetPeer(peerId)?.GetRemoteAddress() ?? "";
+	public string IdentityOf(MultiplayerPeer peer, int peerId)
+	{
+		if (peer is not ENetMultiplayerPeer enetPeer) return "";
+
+		ENetPacketPeer remote = enetPeer.GetPeer(peerId);
+		if (remote == null) return "";
+		return remote.GetRemoteAddress();
+	}
 
 	public IPeerFactory MovedTo(string hostIdentity) => null;
 }

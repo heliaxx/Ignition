@@ -1,8 +1,8 @@
 using Godot;
 
 // Continuous-fire laser. Deals DPS * delta to whatever the beam hits. Scatter
-// jitters the beam each frame, lowering effective DPS at range. The beam mesh
-// is built procedurally in _Ready.
+// makes the beam drift around its aim, lowering effective DPS at range. The beam
+// mesh is built procedurally in _Ready.
 public partial class LaserWeapon : WeaponBase
 {
     // Ship this weapon belongs to, passed to the victim for kill attribution.
@@ -17,6 +17,8 @@ public partial class LaserWeapon : WeaponBase
     [Export] public float ScatterAngle = 1f;
     // Multiplies scatter by (1 + factor * hitDist/Range), growing deviation at range
     [Export] public float ScatterRangeFactor = 2f;
+    // How fast the aim drifts, in scatter cone radius per second.
+    private const float ScatterDriftSpeed = 2f;
 
     [ExportGroup("Visuals")]
     [Export] public Color BeamColor = new(1f, 0.25f, 0.25f);
@@ -26,6 +28,9 @@ public partial class LaserWeapon : WeaponBase
     private MeshInstance3D _beamMesh;
     private bool _firing;
     private float _lastHitDist;
+    // Where in the scatter cone the beam points now and where it is drifting to (length 1 = the cone's edge).
+    private Vector2 _scatter;
+    private Vector2 _scatterTarget;
 
     public override void _Ready()
     {
@@ -34,7 +39,7 @@ public partial class LaserWeapon : WeaponBase
         _ray.CollisionMask = CollisionMask;
         AddChild(_ray);
 
-        // Beam: BoxMesh with unit Z, positioned/scaled to hit distance each frame
+        // Beam: BoxMesh with unit Z, laid along the ray and stretched to its hit each frame
         var box = new BoxMesh();
         box.Size = new Vector3(BeamWidth, BeamWidth, 1f);
         _beamMesh = new MeshInstance3D { Mesh = box };
@@ -74,7 +79,8 @@ public partial class LaserWeapon : WeaponBase
 
         if (HasGimbal) UpdateGimbal((float)delta);
 
-        ApplyScatter();
+        ApplyScatter((float)delta);
+        _ray.ForceRaycastUpdate();
 
         float beamLen = Range;
         if (_ray.IsColliding())
@@ -91,15 +97,22 @@ public partial class LaserWeapon : WeaponBase
                     uint owner = body.ShapeFindOwner(_ray.GetColliderShape());
                     shape = body.ShapeOwnerGetOwner(owner) as CollisionShape3D;
                 }
-                DamageManager.Instance.Report(target, DPS * (float)delta, shape, Shooter);
+                DamageManager.Instance.Report(target, DPS * (float)delta, shape, Shooter, DamageType.Thermal);
+
+                // A raised shield stops the beam where it meets the bubble. The hit itself is
+                // on the hull, which is what the shield absorbs damage for.
+                var bubble = target.GetNodeOrNull<ShieldBubble>("ShieldBubble");
+                if (bubble != null && bubble.TryGetBeamEntry(GlobalPosition, hit, out Vector3 entry))
+                    beamLen = GlobalPosition.DistanceTo(entry);
             }
         }
 
-        _beamMesh.Scale = new Vector3(1f, 1f, beamLen);
-        _beamMesh.Position = new Vector3(0f, 0f, -beamLen * 0.5f);
+        Vector3 direction = _ray.TargetPosition.Normalized();
+        Basis beamBasis = Basis.LookingAt(direction, Vector3.Up) * Basis.FromScale(new Vector3(1f, 1f, beamLen));
+        _beamMesh.Transform = new Transform3D(beamBasis, direction * beamLen * 0.5f);
     }
 
-    private void ApplyScatter()
+    private void ApplyScatter(float delta)
     {
         if (ScatterAngle <= 0f)
         {
@@ -112,8 +125,14 @@ public partial class LaserWeapon : WeaponBase
             effective *= 1f + ScatterRangeFactor * (_lastHitDist / Range);
 
         float maxRad = Mathf.DegToRad(effective);
-        float phi = GD.Randf() * Mathf.Tau;
-        float theta = GD.Randf() * maxRad;
+
+        // Drifts towards a random spot in the cone, then picks the next one.
+        _scatter = _scatter.MoveToward(_scatterTarget, ScatterDriftSpeed * delta);
+        if (_scatter.IsEqualApprox(_scatterTarget))
+            _scatterTarget = Vector2.FromAngle(GD.Randf() * Mathf.Tau) * GD.Randf();
+
+        float phi = _scatter.Angle();
+        float theta = _scatter.Length() * maxRad;
 
         // Random direction within scatter cone around (0,0,-1) local forward
         _ray.TargetPosition = new Vector3(

@@ -45,16 +45,16 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	[Export] public float CollisionDamageSpeedThreshold = 50.0f;
 	[Export] public float CollisionDamageMultiplier = 1.0f;
 
-	private float aimTargetYaw = 0.0f;
-	private float aimTargetPitch = 0.0f;
-	private float aimYaw = 0.0f;
-	private float aimPitch = 0.0f;
+	private float _aimTargetYaw = 0.0f;
+	private float _aimTargetPitch = 0.0f;
+	private float _aimYaw = 0.0f;
+	private float _aimPitch = 0.0f;
 	private const float AIM_RESPONSIVENESS = 18.0f;
 
-	private Vector2 widgetCursor = Vector2.Zero;
-	private bool widgetCursorInitialized = false;
-	private double timeSinceLastMouseInput = 0.0;
-	public Vector2 GetWidgetCursorPos() => widgetCursor;
+	private Vector2 _widgetCursor = Vector2.Zero;
+	private bool _widgetCursorInitialized = false;
+	private double _timeSinceLastMouseInput = 0.0;
+	public Vector2 GetWidgetCursorPos() => _widgetCursor;
 
 	// A point far along where the ship is heading, for the HUD's vector indicator. Measured from
 	// the camera so looking around keeps it on the true direction; null when drifting too slowly
@@ -70,9 +70,9 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	}
 	public bool IsViewTurned => _cockpitCamera is FreeLook look && look.IsTurned;
 
-	private Vector3 angularVelocity = Vector3.Zero;
-	private Vector3 thrust = Vector3.Zero;
-	private Vector3 torque = Vector3.Zero;
+	private Vector3 _angularVelocity = Vector3.Zero;
+	private Vector3 _thrust = Vector3.Zero;
+	private Vector3 _torque = Vector3.Zero;
 
 	// This tick's intent; the flight model reads this, never Input directly.
 	private ShipInput _input;
@@ -114,9 +114,9 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	private float _currentMaxPitchSpeed;
 	private float _currentMaxYawSpeed;
 
-	private Node3D dustParticles;
-	private GpuParticles3D dustParticlesGpu;
-	private CanvasLayer canvasLayer;
+	private Node3D _dustParticles;
+	private GpuParticles3D _dustParticlesGpu;
+	private CanvasLayer _canvasLayer;
 	private CanvasLayer _scoreHud;
 	private Camera3D _cockpitCamera;
 	private Camera3D _externalCamera;
@@ -137,7 +137,8 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	private float _engineLevel;
 	private float _engineSoundLevel;
 	private CockpitBar _speedBar;
-	private HealthComponent health;
+	private string _speedBarTitle = "";
+	private HullComponent _health;
 	private bool _isDead = false;
 	private uint _liveCollisionLayer;
 	private uint _liveCollisionMask;
@@ -147,26 +148,27 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	private Node3D _headlights;
 	private bool _showShip = true;
 
-	public float CurrentHealth => health.CurrentHealth;
-	public float MaxHealth => health.MaxHealth;
+	public float CurrentHealth => _health.CurrentHealth;
+	public float MaxHealth => _health.MaxHealth;
 	public float CurrentSpeed => Velocity.Length();
 	public float BaseMaxSpeed => MaxSpeed;
 
 	public override void _Ready()
 	{
-		dustParticles = GetNode<Node3D>("dustParticles");
-		dustParticlesGpu = dustParticles.GetNodeOrNull<GpuParticles3D>("GPUParticles3D");
-		_cockpitCamera = GetNode<Camera3D>("ShakeableCamera");
+		_dustParticles = GetNode<Node3D>("dustParticles");
+		_dustParticlesGpu = _dustParticles.GetNodeOrNull<GpuParticles3D>("GPUParticles3D");
+		_cockpitCamera = GetNode<Camera3D>("CockpitCamera");
 		_externalCamera = GetNode<Camera3D>("ExternalCamera");
 		LoadControlSettings();
-		if (dustParticlesGpu != null)
+		if (_dustParticlesGpu != null)
 		{
-			dustParticlesGpu.Emitting = false;
-			dustParticlesGpu.AmountRatio = 0.0f;
+			_dustParticlesGpu.Emitting = false;
+			_dustParticlesGpu.AmountRatio = 0.0f;
 		}
 
-		canvasLayer = GetNode<CanvasLayer>("HUD");
-		_scoreHud = GetParent().GetParent().GetNodeOrNull<CanvasLayer>("ScoreHUD");
+		_canvasLayer = GetNode<CanvasLayer>("HUD");
+		GetNode<AimWidgetVisualizer>("HUD/AimWidgetVisualizer").SetShip(this);
+		_scoreHud = GetParent().GetNodeOrNull<CanvasLayer>("ScoreHUD");
 		_healthBar = GetNodeOrNull<CockpitBar>("HealthBar");
 		_hitSound = GetNodeOrNull<AudioStreamPlayer>("HitSound");
 		_struckSound = GetNodeOrNull<AudioStreamPlayer>("StruckSound");
@@ -179,10 +181,10 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		_remoteBoostSound = GetNodeOrNull<AudioStreamPlayer3D>("RemoteBoostSound");
 		_remoteBoostEndSound = GetNodeOrNull<AudioStreamPlayer3D>("RemoteBoostEndSound");
 		_speedBar = GetNodeOrNull<CockpitBar>("SpeedBar");
-		health = GetNode<HealthComponent>("HealthComponent");
-		health.HealthChanged += OnHealthChanged;
-		health.Died += OnDied;
-		_healthBar?.SetFraction(health.CurrentHealth / health.MaxHealth);
+		_health = GetNode<HullComponent>("HullComponent");
+		_health.HealthChanged += OnHealthChanged;
+		_health.Died += OnDied;
+		_healthBar?.SetFraction(_health.CurrentHealth / _health.MaxHealth);
 
 		_model = GetNodeOrNull<ShipModel>("Model");
 		_headlights = GetNodeOrNull<Node3D>("Headlights");
@@ -194,6 +196,9 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		InitBoost();
 		InitFlightAssist();
 		InitTargeting();
+		InitBounds();
+		InitShields();
+		InitPower();
 		_liveCollisionLayer = CollisionLayer;
 		_liveCollisionMask = CollisionMask;
 
@@ -235,14 +240,14 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		foreach (string nodeName in new[]
 		{
 			"HealthBar", "SpeedBar", "AmmoReadout",
-			"MissilesReadout", "TargetNameReadout", "TargetDistReadout", "TargetHealthBar", "Radar"
+			"MissilesReadout", "TargetNameReadout", "TargetDistReadout", "TargetHealthBar", "Radar", "ShieldBar", "PowerDisplay"
 		})
 			GetNodeOrNull<Node3D>(nodeName)?.SetVisible(_showShip);
 
 		// The 2D HUD shows only from the cockpit, as ToggleCameraView has it.
 		if (!IsLocallyControlled) return;
 		bool cockpit = !_isExternalView;
-		canvasLayer.Visible = cockpit && _showShip;
+		_canvasLayer.Visible = cockpit && _showShip;
 		if (_scoreHud != null) _scoreHud.Visible = cockpit && _showShip;
 	}
 
@@ -277,7 +282,25 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 	public void TakeDamage(float amount, CollisionShape3D hitShape = null, Node3D source = null)
 	{
-		health.TakeDamage(amount, source);
+		_health.TakeDamage(amount, source);
+	}
+
+	// The most one hit of each kind from this ship can deal, for checking what its pilot claims.
+	public float MaxHitDamage(DamageType type)
+	{
+		switch (type)
+		{
+			case DamageType.Kinetic:
+				return _gatlings.Length > 0 ? _gatlings.Max(gun => gun.DamagePerBullet) : 0.0f;
+			case DamageType.Explosive:
+				return MissileDamageMax;
+			case DamageType.Collision:
+				// Head-on into a ship just as fast: both boosting on full engines.
+				float topSpeed = MaxSpeed * BoostSpeedMultiplier * _power.MaxEngineFactor;
+				return (2.0f * topSpeed - CollisionDamageSpeedThreshold) * CollisionDamageMultiplier;
+			default:
+				return 0.0f;
+		}
 	}
 
 	private void OnDied()
@@ -285,7 +308,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		if (_isDead) return;
 		_isDead = true;
 
-		EventBus.EmitKilled(Participants.IdOf(this), Participants.IdOf(health.LastAttacker));
+		EventBus.EmitKilled(Participants.IdOf(this), Participants.IdOf(_health.LastAttacker));
 		ClearTarget();
 		foreach (GatlingWeapon gun in _gatlings)
 			gun.Silence();
@@ -316,13 +339,17 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		RespawnCount++;
 		GlobalTransform = at;
 		Velocity = Vector3.Zero;
-		angularVelocity = Vector3.Zero;
-		thrust = Vector3.Zero;
-		torque = Vector3.Zero;
+		_angularVelocity = Vector3.Zero;
+		_thrust = Vector3.Zero;
+		_torque = Vector3.Zero;
 		_throttleLever = 0.0f;
 
 		_isDead = false;
-		health.Reset();
+		_health.Reset();
+		_shield.Reset();
+		_power.Reset();
+		InitBoost();
+		ReloadMissiles();
 		ApplyActivation();
 
 		if (!IsLocallyControlled) return;
@@ -376,10 +403,10 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		CollisionLayer = _isDead ? 0 : _liveCollisionLayer;
 		CollisionMask = _isDead ? 0 : _liveCollisionMask;
 
-		if (_isDead && dustParticlesGpu != null)
+		if (_isDead && _dustParticlesGpu != null)
 		{
-			dustParticlesGpu.Emitting = false;
-			dustParticlesGpu.AmountRatio = 0.0f;
+			_dustParticlesGpu.Emitting = false;
+			_dustParticlesGpu.AmountRatio = 0.0f;
 		}
 	}
 
@@ -395,21 +422,21 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		// While looking around, the mouse turns the view, not the ship.
 		if (@event is InputEventMouseMotion mouseEvent && !Input.IsActionPressed("free_look"))
 		{
-			if (!widgetCursorInitialized)
+			if (!_widgetCursorInitialized)
 			{
 				Vector2 sz = GetViewport().GetVisibleRect().Size;
-				widgetCursor = sz / 2.0f;
-				widgetCursorInitialized = true;
+				_widgetCursor = sz / 2.0f;
+				_widgetCursorInitialized = true;
 			}
 
 			// Sensitivity is how fast the widget travels; where it sits alone decides the turn.
-			widgetCursor += mouseEvent.Relative * AimSensitivity;
+			_widgetCursor += mouseEvent.Relative * AimSensitivity;
 			Vector2 center = GetViewport().GetVisibleRect().Size / 2.0f;
-			Vector2 offset = widgetCursor - center;
+			Vector2 offset = _widgetCursor - center;
 			if (offset.Length() > AimRadius)
-				widgetCursor = center + offset.Normalized() * AimRadius;
+				_widgetCursor = center + offset.Normalized() * AimRadius;
 
-			timeSinceLastMouseInput = 0.0;
+			_timeSinceLastMouseInput = 0.0;
 		}
 	}
 
@@ -439,10 +466,19 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 			// Negative while flying tail-first; never "-0", which .NET prints for a negative zero.
 			float shownSpeed = Mathf.Round(CurrentSpeed);
 			if (shownSpeed > 0.0f && Velocity.Dot(Transform.Basis.Z) > 0.0f) shownSpeed = -shownSpeed;
+			string title = _flightAssist ? "FA ON - SPEED" : "FA OFF - SPEED";
+			if (title != _speedBarTitle)
+			{
+				_speedBarTitle = title;
+				_speedBar.Title = title;
+			}
 			_speedBar.ValueText = $"{shownSpeed:F0} m/s";
 		}
 		UpdateFlightAssistHud();
 		UpdateTargetHUD((float)delta);
+		UpdateBounds((float)delta);
+		UpdateShieldHud();
+		_powerDisplay?.ShowPower(_power);
 	}
 
 	public override void _PhysicsProcess(double delta)
@@ -484,6 +520,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 				case Label3D label: label.Visible = false; break;
 				case CockpitBar bar: bar.Visible = false; break;
 				case CockpitRadar radar: radar.Visible = false; break;
+				case PowerDisplay display: display.Visible = false; break;
 			}
 			StripLocalOnlyNodes(child);
 		}
@@ -506,13 +543,13 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	// or remote tick fires the same way the tick that produced the record did.
 	private void ProcessIntent(float delta)
 	{
-		timeSinceLastShot += delta;
+		_timeSinceLastShot += delta;
 		_timeSinceLastMissile += delta;
 
-		if (_input.PrimaryFire && timeSinceLastShot >= fireCooldown)
+		if (_input.PrimaryFire && _timeSinceLastShot >= _fireCooldown)
 		{
 			Shoot();
-			timeSinceLastShot = 0.0;
+			_timeSinceLastShot = 0.0;
 		}
 
 		if (!_input.PrimaryFire && _prevInput.PrimaryFire)
@@ -524,6 +561,8 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 		if (_input.SecondaryFire && !_prevInput.SecondaryFire)
 			FireMissile();
+
+		ProcessPowerIntent();
 	}
 
 	// Cosmetic and UI actions outside the intent record, so they read Input directly. Other
@@ -564,17 +603,17 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	{
 		if (Input.MouseMode == Input.MouseModeEnum.Visible)
 		{
-			widgetCursor = GetViewport().GetMousePosition();
-			widgetCursorInitialized = true;
-			return widgetCursor;
+			_widgetCursor = GetViewport().GetMousePosition();
+			_widgetCursorInitialized = true;
+			return _widgetCursor;
 		}
 
-		if (!widgetCursorInitialized)
+		if (!_widgetCursorInitialized)
 		{
-			widgetCursor = center;
-			widgetCursorInitialized = true;
+			_widgetCursor = center;
+			_widgetCursorInitialized = true;
 		}
-		return widgetCursor;
+		return _widgetCursor;
 	}
 
 	// Reads this machine's keyboard and mouse into one tick of intent. A replayed or
@@ -583,12 +622,17 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	{
 		ShipInput input = default;
 
-		input.ThrustForward  = Input.IsActionPressed("thrust_forward");
-		input.ThrustBackward = Input.IsActionPressed("thrust_backward");
-		input.StrafeUp       = Input.IsActionPressed("strafe_up");
-		input.StrafeDown     = Input.IsActionPressed("strafe_down");
-		input.StrafeRight    = Input.IsActionPressed("strafe_right");
-		input.StrafeLeft     = Input.IsActionPressed("strafe_left");
+		SamplePowerInput(ref input);
+
+		if (!IsAnyPowerKeyDown(input))
+		{
+			input.ThrustForward  = Input.IsActionPressed("thrust_forward");
+			input.ThrustBackward = Input.IsActionPressed("thrust_backward");
+			input.StrafeUp       = Input.IsActionPressed("strafe_up");
+			input.StrafeDown     = Input.IsActionPressed("strafe_down");
+			input.StrafeRight    = Input.IsActionPressed("strafe_right");
+			input.StrafeLeft     = Input.IsActionPressed("strafe_left");
+		}
 		input.Stop           = Input.IsActionPressed("stop");
 		input.Roll           = Input.GetActionStrength("roll_right") - Input.GetActionStrength("roll_left");
 
@@ -617,42 +661,42 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 		if (mag < AimDeadzone)
 		{
-			aimTargetYaw = 0.0f;
-			aimTargetPitch = 0.0f;
+			_aimTargetYaw = 0.0f;
+			_aimTargetPitch = 0.0f;
 		}
 		else
 		{
 			// Curved on the distance, not per axis, so a diagonal offset keeps its direction.
 			Vector2 shaped = norm * Mathf.Pow(mag, AimPowerCurve - 1.0f);
-			aimTargetYaw = -Mathf.Clamp(shaped.X, -1.0f, 1.0f) * MOUSE_SENSITIVITY;
-			aimTargetPitch = Mathf.Clamp(-shaped.Y, -1.0f, 1.0f) * MOUSE_SENSITIVITY;
+			_aimTargetYaw = -Mathf.Clamp(shaped.X, -1.0f, 1.0f) * MOUSE_SENSITIVITY;
+			_aimTargetPitch = Mathf.Clamp(-shaped.Y, -1.0f, 1.0f) * MOUSE_SENSITIVITY;
 		}
 
-		aimYaw = Mathf.Lerp(aimYaw, aimTargetYaw, AIM_RESPONSIVENESS * delta);
-		aimPitch = Mathf.Lerp(aimPitch, aimTargetPitch, AIM_RESPONSIVENESS * delta);
+		_aimYaw = Mathf.Lerp(_aimYaw, _aimTargetYaw, AIM_RESPONSIVENESS * delta);
+		_aimPitch = Mathf.Lerp(_aimPitch, _aimTargetPitch, AIM_RESPONSIVENESS * delta);
 
 		// Only the result is intent; sensitivity and smoothing stay local.
-		input.Pitch = aimPitch;
-		input.Yaw = aimYaw;
+		input.Pitch = _aimPitch;
+		input.Yaw = _aimYaw;
 	}
 
 	// Collects the movement keys into current frame's thrust and torque vectors.
 	private void ReadThrustAndTorqueInput()
 	{
 		_input = _input.Sanitized();
-		thrust = Vector3.Zero;
+		_thrust = Vector3.Zero;
 
 		// Forward axis (-Z): boost forces full forward thrust and disables backward.
 		float forward = _isBoosting ? 1.0f : ShipInput.Axis(_input.ThrustForward, _input.ThrustBackward);
 		float engine = forward < 0.0f ? _currentReverseAcceleration : _currentAcceleration;
-		thrust -= Transform.Basis.Z * engine * forward;
+		_thrust -= Transform.Basis.Z * engine * forward;
 		_engineForward = forward > 0.0f;
 		_engineBackward = forward < 0.0f;
 
-		thrust += Transform.Basis.Y * _currentStrafeAcceleration * ShipInput.Axis(_input.StrafeUp, _input.StrafeDown);
-		thrust += Transform.Basis.X * _currentStrafeAcceleration * ShipInput.Axis(_input.StrafeRight, _input.StrafeLeft);
+		_thrust += Transform.Basis.Y * _currentStrafeAcceleration * ShipInput.Axis(_input.StrafeUp, _input.StrafeDown);
+		_thrust += Transform.Basis.X * _currentStrafeAcceleration * ShipInput.Axis(_input.StrafeRight, _input.StrafeLeft);
 
-		torque = new Vector3(
+		_torque = new Vector3(
 			AimDeflection(_input.Pitch) * _currentPitchAcceleration,
 			AimDeflection(_input.Yaw) * _currentYawAcceleration,
 			-_input.Roll * _currentRollAcceleration);
@@ -674,8 +718,8 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		}
 		else
 		{
-			Velocity += thrust * delta;
-			angularVelocity += torque * delta;
+			Velocity += _thrust * delta;
+			_angularVelocity += _torque * delta;
 			_intendedVelocity = Vector3.Zero;
 		}
 
@@ -683,16 +727,16 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		{
 			// While boost bleeds off, the cap eases from the boosted speed back to normal.
 			float decayProgress = 1.0f - (_boostDecayTimer / BoostDecayTime);
-			Velocity = Velocity.LimitLength(Mathf.Lerp(_speedAtBoostEnd, MaxSpeed, decayProgress));
+			Velocity = Velocity.LimitLength(Mathf.Lerp(_speedAtBoostEnd, MaxSpeed * _enginePower, decayProgress));
 		}
 		else
 		{
 			Velocity = Velocity.LimitLength(_currentMaxSpeed);
 		}
 
-		angularVelocity.X = Mathf.Clamp(angularVelocity.X, -_currentMaxPitchSpeed, _currentMaxPitchSpeed);
-		angularVelocity.Y = Mathf.Clamp(angularVelocity.Y, -_currentMaxYawSpeed, _currentMaxYawSpeed);
-		angularVelocity.Z = Mathf.Clamp(angularVelocity.Z, -_currentMaxRollSpeed, _currentMaxRollSpeed);
+		_angularVelocity.X = Mathf.Clamp(_angularVelocity.X, -_currentMaxPitchSpeed, _currentMaxPitchSpeed);
+		_angularVelocity.Y = Mathf.Clamp(_angularVelocity.Y, -_currentMaxYawSpeed, _currentMaxYawSpeed);
+		_angularVelocity.Z = Mathf.Clamp(_angularVelocity.Z, -_currentMaxRollSpeed, _currentMaxRollSpeed);
 	}
 
 	private void MoveAndResolveCollision(float delta)
@@ -708,7 +752,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 			CollisionDamageSpeedThreshold, CollisionDamageMultiplier);
 
 		Velocity = Velocity.Slide(normal) * CollisionLinearDamping;
-		angularVelocity *= CollisionAngularDamping;
+		_angularVelocity *= CollisionAngularDamping;
 
 		if (CollisionPushOutDistance > 0.0f)
 			GlobalPosition += normal * CollisionPushOutDistance;
@@ -730,9 +774,9 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 	private void ApplyRotation(float delta)
 	{
-		RotateObjectLocal(Vector3.Right, angularVelocity.X * delta);
-		RotateObjectLocal(Vector3.Up, angularVelocity.Y * delta);
-		RotateObjectLocal(Vector3.Back, angularVelocity.Z * delta);
+		RotateObjectLocal(Vector3.Right, _angularVelocity.X * delta);
+		RotateObjectLocal(Vector3.Up, _angularVelocity.Y * delta);
+		RotateObjectLocal(Vector3.Back, _angularVelocity.Z * delta);
 		Transform = Transform.Orthonormalized();
 	}
 
@@ -742,67 +786,67 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 		bool cockpit = !_isExternalView;
 		(cockpit ? _cockpitCamera : _externalCamera).MakeCurrent();
-		canvasLayer.Visible = cockpit && _showShip;
+		_canvasLayer.Visible = cockpit && _showShip;
 		if (_scoreHud != null) _scoreHud.Visible = cockpit && _showShip;
-		if (dustParticles != null) dustParticles.Visible = cockpit;
+		if (_dustParticles != null) _dustParticles.Visible = cockpit;
 	}
 
 	private void UpdateAutoCenterCursor(float delta)
 	{
-		if (!AutoCenterCursor || !widgetCursorInitialized)
+		if (!AutoCenterCursor || !_widgetCursorInitialized)
 			return;
 
-		timeSinceLastMouseInput += delta;
-		if (timeSinceLastMouseInput >= AutoCenterDelay)
+		_timeSinceLastMouseInput += delta;
+		if (_timeSinceLastMouseInput >= AutoCenterDelay)
 		{
 			Vector2 center = GetViewport().GetVisibleRect().Size / 2.0f;
 			float blendAmount = Mathf.Clamp(delta * AutoCenterSpeed, 0.0f, 1.0f);
-			widgetCursor = widgetCursor.Lerp(center, blendAmount);
+			_widgetCursor = _widgetCursor.Lerp(center, blendAmount);
 		}
 	}
 
 	private void UpdateDustSpawnBySpeed()
 	{
-		if (dustParticlesGpu == null)
+		if (_dustParticlesGpu == null)
 			return;
 
 		float speed = Velocity.Length();
 		if (speed < DustSpawnStartSpeed)
 		{
-			dustParticlesGpu.Emitting = false;
-			dustParticlesGpu.AmountRatio = 0.0f;
+			_dustParticlesGpu.Emitting = false;
+			_dustParticlesGpu.AmountRatio = 0.0f;
 			return;
 		}
 
-		dustParticlesGpu.Emitting = true;
+		_dustParticlesGpu.Emitting = true;
 		float speedRange = Mathf.Max(0.01f, DustSpawnFullSpeed - DustSpawnStartSpeed);
 		float t = Mathf.Clamp((speed - DustSpawnStartSpeed) / speedRange, 0.0f, 1.0f);
-		dustParticlesGpu.AmountRatio = Mathf.Clamp(t * DustMaxAmountRatio, 0.0f, 1.0f);
+		_dustParticlesGpu.AmountRatio = Mathf.Clamp(t * DustMaxAmountRatio, 0.0f, 1.0f);
 	}
 
 	private void AlignDustSpawnToVelocity(float delta)
 	{
-		if (dustParticles == null)
+		if (_dustParticles == null)
 			return;
 
 		if (Velocity.Length() < DustSpawnStartSpeed)
 			return;
 
 		Vector3 desiredAxis = Velocity.Normalized();
-		Vector3 reference = dustParticles.GlobalTransform.Basis.Z.Normalized();
+		Vector3 reference = _dustParticles.GlobalTransform.Basis.Z.Normalized();
 		if (Mathf.Abs(reference.Dot(desiredAxis)) > 0.98f)
-			reference = dustParticles.GlobalTransform.Basis.X.Normalized();
+			reference = _dustParticles.GlobalTransform.Basis.X.Normalized();
 
 		Vector3 right = reference.Cross(desiredAxis).Normalized();
 		Vector3 forward = desiredAxis.Cross(right).Normalized();
 		Basis targetBasis = new Basis(right, desiredAxis, forward);
 
-		Quaternion currentRotation = dustParticles.GlobalTransform.Basis.GetRotationQuaternion();
+		Quaternion currentRotation = _dustParticles.GlobalTransform.Basis.GetRotationQuaternion();
 		Quaternion targetRotation = targetBasis.GetRotationQuaternion();
 		float blend = Mathf.Clamp(delta * DustAlignSmoothing, 0.0f, 1.0f);
 		Quaternion blendedRotation = currentRotation.Slerp(targetRotation, blend);
 
-		dustParticles.GlobalTransform = new Transform3D(new Basis(blendedRotation), dustParticles.GlobalTransform.Origin);
+		_dustParticles.GlobalTransform = new Transform3D(new Basis(blendedRotation), _dustParticles.GlobalTransform.Origin);
 	}
 
 	private void UpdateThrusterFlame()
@@ -829,6 +873,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	private const float EngineSoundFullDb = 8.0f;
 	private const float EngineCrackleFullDb = 0.0f;
 	private const float EngineSoundResponse = 8.0f;
+	private const float Silent = -80.0f; // Godot's floor for volume_db
 	private const float CracklePitchMin = 0.9f;
 	private const float CracklePitchMax = 1.1f;
 	private const float CracklePitchResponse = 4.0f;
@@ -841,11 +886,16 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	{
 		if (_engineSound == null || _engineCrackle == null) return;
 
-		_engineSoundLevel = Mathf.Lerp(_engineSoundLevel, _engineLevel / BoostFlame, EngineSoundResponse * delta);
-		float levelDb = Mathf.LinearToDb(Mathf.Max(_engineSoundLevel, 0.001f));
-		_engineSound.VolumeDb = EngineSoundFullDb + levelDb;
+		// The engine sound is a little louder than the flame, so it is audible even when coasting.
+		bool coasting = !_flightAssist && !_engineForward && !_engineBackward && !_isBoosting;
+		float target = coasting ? 0.0f : _engineLevel / BoostFlame;
+		_engineSoundLevel = Mathf.Lerp(_engineSoundLevel, target, EngineSoundResponse * delta);
+		// Muted outright once faded, rather than left faintly audible.
+		bool muted = _engineSoundLevel < 0.001f;
+		float levelDb = muted ? Silent : Mathf.LinearToDb(_engineSoundLevel);
+		_engineSound.VolumeDb = muted ? Silent : EngineSoundFullDb + levelDb;
 		_engineSound.PitchScale = EnginePitch(_engineSoundLevel);
-		_engineCrackle.VolumeDb = EngineCrackleFullDb + levelDb;
+		_engineCrackle.VolumeDb = muted ? Silent : EngineCrackleFullDb + levelDb;
 
 		_untilCracklePitchChange -= delta;
 		if (_untilCracklePitchChange <= 0.0f)

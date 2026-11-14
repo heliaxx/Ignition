@@ -81,7 +81,9 @@ public abstract partial class WeaponBase : Node3D
 
         if (GimbalLeadSpeed < 1e9f)
         {
-            Vector3 tv = ((_target as GimbalTarget)?.GetVelocity() ?? Vector3.Zero) - InheritedLaunchVelocity;
+            Vector3 targetVelocity = Vector3.Zero;
+            if (_target is GimbalTarget gimbalTarget) targetVelocity = gimbalTarget.GetVelocity();
+            Vector3 tv = targetVelocity - InheritedLaunchVelocity;
             tp = AimUtils.PredictIntercept(GlobalPosition, tp, tv, GimbalLeadSpeed);
         }
 

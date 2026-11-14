@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Linq;
 using Godot;
 
 public partial class LevelSkirmish : BaseLevel
@@ -10,8 +9,8 @@ public partial class LevelSkirmish : BaseLevel
 	private const float PortalStagger = 0.15f;
 	private const float EndScreenDelay = 2.5f;
 
-	private PackedScene enemyShip = GD.Load<PackedScene>("res://Scenes/BengalFighter.tscn");
-	private PackedScene portalScene = GD.Load<PackedScene>("res://Scenes/Portal.tscn");
+	private PackedScene _enemyShip = GD.Load<PackedScene>("res://Scenes/BengalFighter.tscn");
+	private PackedScene _portalScene = GD.Load<PackedScene>("res://Scenes/Portal.tscn");
 
 	private int _killsRemaining;
 	private Label _killLabel;
@@ -79,7 +78,9 @@ public partial class LevelSkirmish : BaseLevel
 	private void SpawnEnemies()
 	{
 		var spawnArea = GetNodeOrNull<Area3D>("SpawnArea");
-		var cylinder = spawnArea?.GetNodeOrNull<CollisionShape3D>("CollisionShape3D")?.Shape as CylinderShape3D;
+		var spawnShape = GetNodeOrNull<CollisionShape3D>("SpawnArea/CollisionShape3D");
+		CylinderShape3D cylinder = null;
+		if (spawnShape != null) cylinder = spawnShape.Shape as CylinderShape3D;
 		float radius = cylinder?.Radius ?? 600f;
 		float halfHeight = (cylinder?.Height ?? 0f) / 2f;
 
@@ -95,7 +96,9 @@ public partial class LevelSkirmish : BaseLevel
 
 	private void SpawnViaPortal(Vector3 pos)
 	{
-		var portal = portalScene.Instantiate<Portal>();
+		if (!IsInstanceValid(this)) return;
+
+		var portal = _portalScene.Instantiate<Portal>();
 		NavigationRegion.AddChild(portal);
 		portal.GlobalPosition = pos;
 		if (Player != null)
@@ -107,7 +110,7 @@ public partial class LevelSkirmish : BaseLevel
 
 		portal.OpenThenClose(() =>
 		{
-			var enemy = enemyShip.Instantiate<Fighter>();
+			var enemy = _enemyShip.Instantiate<Fighter>();
 			// Placed before it enters the tree: a body moved after joining the physics world pays
 			// for it with a very slow first collision query.
 			enemy.Position = NavigationRegion.ToLocal(pos);
@@ -135,9 +138,17 @@ public partial class LevelSkirmish : BaseLevel
 		}
 
 		// Out of ammo with targets left is a lost mission, once nothing already fired can still hit.
-		if (!_over && _killsRemaining > 0 && PlayerShip != null && PlayerShip.OutOfAmmo
-			&& !GetChildren().OfType<FlightModelMissile>().Any(m => !m.IsSpent))
+		if (!_over && _killsRemaining > 0 && PlayerShip != null && PlayerShip.OutOfAmmo && !IsMissileStillFlying())
 			EndMission();
+	}
+
+	private bool IsMissileStillFlying()
+	{
+		foreach (Node child in GetChildren())
+		{
+			if (child is FlightModelMissile missile && !missile.IsSpent) return true;
+		}
+		return false;
 	}
 
 	private void OnEnemyKilled()

@@ -67,8 +67,11 @@ public partial class MissileSync : Node
 	// Copies from a player who is gone: nobody is left to report them despawned.
 	public void RemoveOwner(int owner)
 	{
-		foreach ((int Owner, int Seq) key in _remotes.Keys.Where(k => k.Owner == owner).ToList())
+		// A copy of the keys, because the loop removes from the dictionary.
+		foreach ((int Owner, int Seq) key in _remotes.Keys.ToList())
 		{
+			if (key.Owner != owner) continue;
+
 			if (IsInstanceValid(_remotes[key].Missile)) _remotes[key].Missile.Vanish();
 			_remotes.Remove(key);
 		}

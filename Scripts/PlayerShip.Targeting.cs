@@ -14,17 +14,27 @@ public partial class PlayerShip
 	private float _missileLockTimer = 0f;
 	private const float MissileLockLossTime = 2f;
 	private float _outOfConeTimer = 0f;
-	public float MissileLockProgress => _lockedTarget != null ? Mathf.Clamp(_missileLockTimer / MissileLockTime, 0f, 1f) : 0f;
+	public float MissileLockProgress
+	{
+		get
+		{
+			if (_lockedTarget == null) return 0f;
+			return Mathf.Clamp(_missileLockTimer / MissileLockTime, 0f, 1f);
+		}
+	}
 	public bool IsMissileLocked => _lockedTarget != null && _missileLockTimer >= MissileLockTime;
 
 	// Target HUD elements
 	private CockpitBar _targetHealthBar;
+	private CockpitBar _targetShieldBar;
 	private CockpitReadout _targetNameReadout;
 	private CockpitReadout _targetDistReadout;
 
 	private void InitTargeting()
 	{
 		_targetHealthBar = GetNodeOrNull<CockpitBar>("TargetHealthBar");
+		_targetShieldBar = GetNodeOrNull<CockpitBar>("TargetShieldBar");
+		_targetShieldBar?.SetBarColor(GimbalTarget.AllyColor);
 		_targetNameReadout = GetNodeOrNull<CockpitReadout>("TargetNameReadout");
 		_targetDistReadout = GetNodeOrNull<CockpitReadout>("TargetDistReadout");
 	}
@@ -140,6 +150,15 @@ public partial class PlayerShip
 		_missileLockTimer = 0f;
 	}
 
+	// Hidden when there is nothing to report: no target, or one without shield.
+	private void ShowTargetShield(float? fraction)
+	{
+		if (_targetShieldBar == null) return;
+
+		_targetShieldBar.Visible = fraction.HasValue && _showShip;
+		_targetShieldBar.SetFraction(fraction);
+	}
+
 	private void UpdateTargetHUD(float delta)
 	{
 		// Validate target is still alive and in range
@@ -160,6 +179,7 @@ public partial class PlayerShip
 		if (_lockedTarget == null)
 		{
 			_targetHealthBar?.SetFraction(null);
+			ShowTargetShield(null);
 			if (_targetNameReadout != null) _targetNameReadout.Value = "---";
 			if (_targetDistReadout != null) _targetDistReadout.Value = "---";
 			return;
@@ -187,6 +207,7 @@ public partial class PlayerShip
 		_targetHealthBar?.SetFraction(_lockedTarget.HasHealthData()
 			? _lockedTarget.GetCurrentHealth() / _lockedTarget.GetMaxHealth()
 			: null);
+		ShowTargetShield(_lockedTarget.GetShieldFraction());
 	}
 
 	private bool IsInTargetingCone(GimbalTarget target)

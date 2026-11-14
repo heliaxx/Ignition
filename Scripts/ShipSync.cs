@@ -25,9 +25,8 @@ public partial class ShipSync : Node
 		public int Respawns;
 	}
 
-	// Thrust flags ride along with the transform: the flames read them, and without them a
-	// stand-in's engines would sit dark however hard its pilot is burning. Headlights ride
-	// along too; sent with every state, a lost toggle corrects itself on the next packet.
+	// The ship this peer controls, which it simulates and sends to the server.
+	// The server echoes it back to everyone else, including the sender, so it has no entry here.
 
 	private PlayerShip _local;
 	private readonly Dictionary<int, Remote> _remotes = new();
@@ -114,28 +113,29 @@ public partial class ShipSync : Node
 		if (NetworkManager.Instance.IsServer)
 			Rpc(MethodName.ApplyShipState, NetworkManager.Instance.LocalPeerId, position, rotation, velocity,
 				_local.ThrustingForward, _local.ThrustingBackward, _local.ThrusterBoostOn, _local.HeadlightsOn,
-				_local.RespawnCount);
+				_local.PowerUnits, _local.RespawnCount);
 		else
 			RpcId(1, MethodName.SubmitShipState, position, rotation, velocity,
 				_local.ThrustingForward, _local.ThrustingBackward, _local.ThrusterBoostOn, _local.HeadlightsOn,
-				_local.RespawnCount);
+				_local.PowerUnits, _local.RespawnCount);
 	}
 
 	// Client -> server only. The server stamps the sender id itself, so a client cannot
 	// claim to be somebody else.
 	[Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
 	private void SubmitShipState(Vector3 position, Quaternion rotation, Vector3 velocity,
-		bool forward, bool backward, bool boosting, bool headlights, int respawns)
+		bool forward, bool backward, bool boosting, bool headlights, Vector3 power, int respawns)
 	{
 		int sender = Multiplayer.GetRemoteSenderId();
-		Rpc(MethodName.ApplyShipState, sender, position, rotation, velocity, forward, backward, boosting, headlights, respawns);
+		Rpc(MethodName.ApplyShipState, sender, position, rotation, velocity, forward, backward, boosting, headlights,
+			power, respawns);
 	}
 
 	// Server -> everyone. A peer has no entry for its own ship, so its own state echoing
 	// back is ignored without a special case.
 	[Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
 	private void ApplyShipState(int peerId, Vector3 position, Quaternion rotation, Vector3 velocity,
-		bool forward, bool backward, bool boosting, bool headlights, int respawns)
+		bool forward, bool backward, bool boosting, bool headlights, Vector3 power, int respawns)
 	{
 		if (!_remotes.TryGetValue(peerId, out Remote remote)) return;
 
@@ -151,6 +151,7 @@ public partial class ShipSync : Node
 		{
 			remote.Ship.SetRemoteEngines(velocity, forward, backward, boosting);
 			remote.Ship.SetHeadlights(headlights);
+			remote.Ship.SetRemotePower(power);
 		}
 	}
 }

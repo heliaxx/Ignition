@@ -64,13 +64,19 @@ public static class Participants
 		return _ids.TryGetValue(ship, out int id) ? id : None;
 	}
 
-	public static string NameOf(int id) => _byId.TryGetValue(id, out Entry entry) ? entry.Name : "?";
+	public static string NameOf(int id)
+	{
+		if (_byId.TryGetValue(id, out Entry entry)) return entry.Name;
+		return "?";
+	}
 
 	// The ship carrying this id on this machine, or null once it has been freed.
-	public static Node3D NodeOf(int id) =>
-		_byId.TryGetValue(id, out Entry entry) && GodotObject.IsInstanceValid(entry.Ship)
-			? entry.Ship
-			: null;
+	public static Node3D NodeOf(int id)
+	{
+		if (_byId.TryGetValue(id, out Entry entry) && GodotObject.IsInstanceValid(entry.Ship))
+			return entry.Ship;
+		return null;
+	}
 
 	private static string NameFor(Node3D ship)
 	{

@@ -24,8 +24,8 @@ public partial class DamageManager : Node
 		if (!NetworkManager.Instance.IsActive || aId == Participants.None || bId == Participants.None)
 		{
 			if (RamOnCooldown(a.GetInstanceId(), b.GetInstanceId())) return;
-			Report(a, amount, null, b);
-			Report(b, amount, null, a);
+			Report(a, amount, null, b, DamageType.Collision);
+			Report(b, amount, null, a, DamageType.Collision);
 			return;
 		}
 
@@ -37,16 +37,20 @@ public partial class DamageManager : Node
 
 	// Client -> server, for a ram the client's own ship detected. The sender is the other party.
 	[Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-	private void RequestRam(int otherId, float amount) =>
-		ServerRam(Multiplayer.GetRemoteSenderId(), otherId, amount);
+	private void RequestRam(int otherId, float amount)
+	{
+		int senderId = Multiplayer.GetRemoteSenderId();
+		if (TryLimitClaim(senderId, otherId, ref amount, DamageType.Collision))
+			ServerRam(senderId, otherId, amount);
+	}
 
 	// Server only. Both players' machines usually see the same ram; the first report wins.
 	private void ServerRam(int aId, int bId, float amount)
 	{
 		if (MatchManager.Instance.AreTeammates(aId, bId)) return;
 		if (RamOnCooldown((ulong)aId, (ulong)bId)) return;
-		Rpc(MethodName.ApplyDamage, aId, amount, bId, Now);
-		Rpc(MethodName.ApplyDamage, bId, amount, aId, Now);
+		ServerHit(aId, amount, bId, DamageType.Collision);
+		ServerHit(bId, amount, aId, DamageType.Collision);
 	}
 
 	private bool RamOnCooldown(ulong x, ulong y)
@@ -58,11 +62,11 @@ public partial class DamageManager : Node
 		return false;
 	}
 
-	public void Report(Node3D target, float amount, CollisionShape3D hitShape, Node3D source)
+	public void Report(Node3D target, float amount, CollisionShape3D hitShape, Node3D source, DamageType type)
 	{
 		if (!NetworkManager.Instance.IsActive)
 		{
-			ApplyLocal(target, amount, hitShape, source, Now);
+			HitLocal(target, amount, hitShape, source, type);
 			return;
 		}
 
@@ -85,35 +89,74 @@ public partial class DamageManager : Node
 		// Level hazards and anything else off the roster stay local; nothing replicates them.
 		if (targetId == Participants.None)
 		{
-			ApplyLocal(target, amount, hitShape, source, Now);
+			HitLocal(target, amount, hitShape, source, type);
 			return;
 		}
 
 		if (NetworkManager.Instance.IsServer)
-			ServerDamage(targetId, amount, Participants.IdOf(source));
+			ServerDamage(targetId, amount, Participants.IdOf(source), type);
 		else
-			RpcId(1, MethodName.RequestDamage, targetId, amount);
+			RpcId(1, MethodName.RequestDamage, targetId, amount, (int)type);
 	}
 
 	// Client -> server. The server stamps the attacker from the sender id, so a client can
 	// only ever claim its own hits, never frame somebody else.
 	[Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-	private void RequestDamage(int targetId, float amount) =>
-		ServerDamage(targetId, amount, Multiplayer.GetRemoteSenderId());
-
-	// Server only. Teammates cannot hurt each other: friendly fire is off in a team match.
-	private void ServerDamage(int targetId, float amount, int sourceId)
+	private void RequestDamage(int targetId, float amount, int type)
 	{
-		if (MatchManager.Instance.AreTeammates(sourceId, targetId)) return;
-		Rpc(MethodName.ApplyDamage, targetId, amount, sourceId, Now);
+		int senderId = Multiplayer.GetRemoteSenderId();
+		if (TryLimitClaim(senderId, targetId, ref amount, (DamageType)type))
+			ServerDamage(targetId, amount, senderId, (DamageType)type);
 	}
 
-	// Server -> everyone, so health and death agree on every machine.
+	// A client's claim, cut down to what its ship can deal in one hit of that kind.
+	private static bool TryLimitClaim(int senderId, int targetId, ref float amount, DamageType type)
+	{
+		if (float.IsNaN(amount) || amount < 0.0f) return false;
+		// Leaving the bounds destroys only the pilot's own ship.
+		if (type == DamageType.SelfDestruct) return targetId == senderId;
+		if (Participants.NodeOf(senderId) is not PlayerShip ship) return false;
+
+		amount = Mathf.Min(amount, ship.MaxHitDamage(type));
+		return amount > 0.0f;
+	}
+
+	// Server only. Teammates cannot hurt each other: friendly fire is off in a team match.
+	private void ServerDamage(int targetId, float amount, int sourceId, DamageType type)
+	{
+		if (MatchManager.Instance.AreTeammates(sourceId, targetId)) return;
+		ServerHit(targetId, amount, sourceId, type);
+	}
+
+	private void ServerHit(int targetId, float amount, int sourceId, DamageType type)
+	{
+		ShieldComponent shield = ShieldOf(Participants.NodeOf(targetId));
+		float hull = amount;
+		bool absorbed = false;
+		float shieldValue = 0.0f;
+		float shieldOfflineLeft = 0.0f;
+		if (shield != null)
+		{
+			hull = shield.Absorb(amount, type, Participants.NodeOf(sourceId), out absorbed);
+			shieldValue = shield.Value;
+			shieldOfflineLeft = shield.OfflineLeft;
+		}
+
+		Rpc(MethodName.ApplyDamage, targetId, hull, sourceId, Now, shieldValue, shieldOfflineLeft, absorbed);
+	}
+
+	// Server -> everyone, so shields, health and death agree on every machine.
 	[Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
 	// Server time, so every peer measures assist windows on the same clock.
-	private void ApplyDamage(int targetId, float amount, int sourceId, double time)
+	private void ApplyDamage(int targetId, float hull, int sourceId, double time,
+		float shieldValue, float shieldOfflineLeft, bool absorbed)
 	{
-		ApplyLocal(Participants.NodeOf(targetId), amount, null, Participants.NodeOf(sourceId), time);
+		Node3D target = Participants.NodeOf(targetId);
+		Node3D source = Participants.NodeOf(sourceId);
+		// The server already moved its own shield when it worked the hit out.
+		if (!Multiplayer.IsServer())
+			ShieldOf(target)?.Sync(shieldValue, shieldOfflineLeft, absorbed, source);
+		ApplyLocal(target, hull, null, source, time);
 	}
 
 	[Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -139,6 +182,20 @@ public partial class DamageManager : Node
 	}
 
 	private static double Now => Time.GetTicksMsec() / 1000.0;
+
+	private static void HitLocal(Node3D target, float amount, CollisionShape3D hitShape, Node3D source, DamageType type)
+	{
+		float hull = amount;
+		if (ShieldOf(target) is ShieldComponent shield)
+			hull = shield.Absorb(amount, type, source, out _);
+		ApplyLocal(target, hull, hitShape, source, Now);
+	}
+
+	private static ShieldComponent ShieldOf(Node3D target)
+	{
+		if (target == null || !IsInstanceValid(target)) return null;
+		return target.GetNodeOrNull<ShieldComponent>("ShieldComponent");
+	}
 
 	private static void ApplyLocal(Node3D target, float amount, CollisionShape3D hitShape, Node3D source, double time)
 	{

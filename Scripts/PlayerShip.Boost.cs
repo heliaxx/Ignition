@@ -12,6 +12,13 @@ public partial class PlayerShip
 	[Export] public float BoostDelay = 0.6f;
 	[Export] public float BoostSpoolUpTime = 0.5f;
 	[Export] public float BoostDecayTime = 1.5f;
+	// Taken from the engine capacitor; a boost can't start without it.
+	[Export] public float BoostEnergy = 30.0f;
+
+	// How fast the engines follow a change of power, as a share of performance per second, so
+	// a lowered top speed bleeds off smoothly.
+	private const float EnginePowerFollowRate = 0.2f;
+	private float _enginePower = 1.0f;
 
 	private bool _isBoostCharging = false;
 	private float _boostChargeTimer = 0.0f;
@@ -25,18 +32,26 @@ public partial class PlayerShip
 
 	public bool IsBoosting => _isBoosting || _isBoostDecaying;
 	public float BoostCooldownRemaining => _boostCooldownTimer;
-	public bool CanBoost => _boostCooldownTimer <= 0.0f && !_isBoosting && !_isBoostCharging;
+	public bool CanBoost => _boostCooldownTimer <= 0.0f && !_isBoosting && !_isBoostCharging
+		&& _power.EngineEnergy >= BoostEnergy;
 	public float CurrentBoostPower => _currentBoostPower;
 
+	// Idle and cooled down, for a fresh life.
 	private void InitBoost()
 	{
+		_isBoostCharging = false;
+		_isBoosting = false;
+		_isBoostDecaying = false;
 		_currentBoostPower = 0.0f;
 		_boostCooldownTimer = 0.0f;
+		_enginePower = 1.0f;
+		_boostSound?.Stop();
 		ApplyBoostPower();
 	}
 
 	private void ActivateBoost()
 	{
+		_power.TryDrawEngine(BoostEnergy);
 		_isBoostCharging = true;
 		_boostChargeTimer = BoostDelay;
 		// Windup peaks as the boost reaches full power after
@@ -50,7 +65,7 @@ public partial class PlayerShip
 	// A boost can start again while the last one's wind-down still plays; the new windup takes over.
 	private void FadeOutBoostEndSound()
 	{
-		if (_boostEndSound is not { Playing: true }) return;
+		if (_boostEndSound == null || !_boostEndSound.Playing) return;
 
 		float volume = _boostEndSound.VolumeDb;
 		Tween fade = CreateTween();
@@ -117,26 +132,27 @@ public partial class PlayerShip
 			}
 		}
 
+		_enginePower = Mathf.MoveToward(_enginePower, _power.EngineFactor, EnginePowerFollowRate * delta);
 		ApplyBoostPower();
 	}
 
-	// Scales the ship's base performance by the current boost power.
+	// Scales the ship's base performance by the power to engines and the current boost.
 	private void ApplyBoostPower()
 	{
-		float boostAccelMult = Mathf.Lerp(1.0f, BoostAccelerationMultiplier, _currentBoostPower);
-		float boostSpeedMult = Mathf.Lerp(1.0f, BoostSpeedMultiplier, _currentBoostPower);
-		float boostRotMult = Mathf.Lerp(1.0f, BoostRotationMultiplier, _currentBoostPower);
+		float accelMult = Mathf.Lerp(1.0f, BoostAccelerationMultiplier, _currentBoostPower) * _enginePower;
+		float speedMult = Mathf.Lerp(1.0f, BoostSpeedMultiplier, _currentBoostPower) * _enginePower;
+		float rotMult = Mathf.Lerp(1.0f, BoostRotationMultiplier, _currentBoostPower) * _enginePower;
 
-		float engine = MaxSpeed / TimeToMaxSpeed * boostAccelMult;
+		float engine = MaxSpeed / TimeToMaxSpeed * accelMult;
 		_currentAcceleration = engine;
 		_currentReverseAcceleration = engine * ReverseThrustRatio;
 		_currentStrafeAcceleration = engine * StrafeThrustRatio;
-		_currentMaxSpeed = MaxSpeed * boostSpeedMult;
-		_currentRollAcceleration = Mathf.DegToRad(RollAcceleration) * boostRotMult;
-		_currentPitchAcceleration = Mathf.DegToRad(PitchAcceleration) * boostRotMult;
-		_currentYawAcceleration = Mathf.DegToRad(YawAcceleration) * boostRotMult;
-		_currentMaxRollSpeed = Mathf.DegToRad(RollRate) * boostRotMult;
-		_currentMaxPitchSpeed = Mathf.DegToRad(PitchRate) * boostRotMult;
-		_currentMaxYawSpeed = Mathf.DegToRad(YawRate) * boostRotMult;
+		_currentMaxSpeed = MaxSpeed * speedMult;
+		_currentRollAcceleration = Mathf.DegToRad(RollAcceleration) * rotMult;
+		_currentPitchAcceleration = Mathf.DegToRad(PitchAcceleration) * rotMult;
+		_currentYawAcceleration = Mathf.DegToRad(YawAcceleration) * rotMult;
+		_currentMaxRollSpeed = Mathf.DegToRad(RollRate) * rotMult;
+		_currentMaxPitchSpeed = Mathf.DegToRad(PitchRate) * rotMult;
+		_currentMaxYawSpeed = Mathf.DegToRad(YawRate) * rotMult;
 	}
 }

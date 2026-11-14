@@ -1,0 +1,137 @@
+[gd_scene format=3 uid="uid://c4fcnjgh01gpq"]
+
+[ext_resource type="Material" path="res://Resources/Materials/AsteroidDustMaterial.tres" id="1_dust"]
+[ext_resource type="AudioStream" uid="uid://dsoitvy6jdcit" path="res://Imports/FlightModelMissile/thrusts/thrust/boom/missileboom.tres" id="2_boom"]
+[ext_resource type="Material" uid="uid://bk6bg54b50wd0" path="res://Resources/Materials/AsteroidFlashMaterial.tres" id="3_flash"]
+[ext_resource type="Material" uid="uid://hgi0nqa0v3vb" path="res://Resources/Materials/ExplosionCloudMaterial.tres" id="4_fire"]
+
+[sub_resource type="Curve" id="Curve_flash"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTex_flash"]
+curve = SubResource("Curve_flash")
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_flash"]
+gravity = Vector3(0, 0, 0)
+scale_min = 1.8
+scale_max = 1.8
+scale_curve = SubResource("CurveTex_flash")
+
+[sub_resource type="QuadMesh" id="Mesh_flash"]
+
+[sub_resource type="Gradient" id="Grad_fire"]
+offsets = PackedFloat32Array(0, 0.04, 0.3, 0.6, 1)
+colors = PackedColorArray(1, 0, 0, 0, 1, 0, 0, 1, 0.25, 0, 0, 0.7, 0, 0, 0, 0.2, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_fire"]
+gradient = SubResource("Grad_fire")
+
+[sub_resource type="Curve" id="Curve_fire_grow"]
+_data = [Vector2(0, 0.4), 0.0, 1.5, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTex_fire_grow"]
+curve = SubResource("Curve_fire_grow")
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_fire"]
+lifetime_randomness = 0.4
+emission_shape = 1
+emission_sphere_radius = 0.8
+angle_min = -180.0
+angle_max = 180.0
+spread = 180.0
+initial_velocity_min = 1.2
+initial_velocity_max = 2.6
+angular_velocity_min = -40.0
+angular_velocity_max = 40.0
+gravity = Vector3(0, 0, 0)
+damping_min = 2.0
+damping_max = 3.0
+scale_min = 0.5
+scale_curve = SubResource("CurveTex_fire_grow")
+color_ramp = SubResource("GradTex_fire")
+
+[sub_resource type="QuadMesh" id="Mesh_fire"]
+
+[sub_resource type="Gradient" id="Grad_dust"]
+offsets = PackedFloat32Array(0, 0.02, 0.4, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0.9, 0, 0, 0, 0.55, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_dust"]
+gradient = SubResource("Grad_dust")
+
+[sub_resource type="Curve" id="Curve_dust_grow"]
+_data = [Vector2(0, 0.5), 0.0, 1.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTex_dust_grow"]
+curve = SubResource("Curve_dust_grow")
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_dust"]
+lifetime_randomness = 0.4
+emission_shape = 1
+emission_sphere_radius = 0.6
+angle_min = -180.0
+angle_max = 180.0
+spread = 180.0
+initial_velocity_min = 1.2
+initial_velocity_max = 2.5
+angular_velocity_min = -12.0
+angular_velocity_max = 12.0
+gravity = Vector3(0, 0, 0)
+damping_min = 1.5
+damping_max = 2.5
+scale_min = 0.9
+scale_max = 1.6
+scale_curve = SubResource("CurveTex_dust_grow")
+color_ramp = SubResource("GradTex_dust")
+
+[sub_resource type="QuadMesh" id="Mesh_dust"]
+
+[node name="AsteroidBurst" type="Node3D" unique_id=1891636996]
+
+[node name="Flash" type="GPUParticles3D" parent="." unique_id=1183765989]
+material_override = ExtResource("3_flash")
+emitting = false
+amount = 1
+lifetime = 0.25
+one_shot = true
+explosiveness = 1.0
+fixed_fps = 60
+visibility_aabb = AABB(-3, -3, -3, 6, 6, 6)
+local_coords = true
+process_material = SubResource("PPM_flash")
+draw_pass_1 = SubResource("Mesh_flash")
+
+[node name="Fire" type="GPUParticles3D" parent="." unique_id=1211376499]
+material_override = ExtResource("4_fire")
+emitting = false
+amount = 14
+one_shot = true
+explosiveness = 1.0
+fixed_fps = 60
+local_coords = true
+draw_order = 3
+process_material = SubResource("PPM_fire")
+draw_pass_1 = SubResource("Mesh_fire")
+
+[node name="Dust" type="GPUParticles3D" parent="." unique_id=495664971]
+material_override = ExtResource("1_dust")
+emitting = false
+amount = 40
+lifetime = 2.5
+one_shot = true
+explosiveness = 0.9
+fixed_fps = 60
+visibility_aabb = AABB(-10, -10, -10, 20, 20, 20)
+local_coords = true
+draw_order = 3
+process_material = SubResource("PPM_dust")
+draw_pass_1 = SubResource("Mesh_dust")
+
+[node name="Rumble" type="AudioStreamPlayer3D" parent="." unique_id=292756455]
+stream = ExtResource("2_boom")
+unit_size = 120.0
+autoplay = true
+bus = &"SFX"

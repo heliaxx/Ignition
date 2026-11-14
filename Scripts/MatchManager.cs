@@ -41,7 +41,11 @@ public partial class MatchManager : Node
 	// the host can move anyone to the other side.
 	private readonly Dictionary<int, int> _lobbyTeams = new();
 
-	public int LobbyTeamOf(int peerId) => _lobbyTeams.TryGetValue(peerId, out int team) ? team : Teams.None;
+	public int LobbyTeamOf(int peerId)
+	{
+		if (_lobbyTeams.TryGetValue(peerId, out int team)) return team;
+		return Teams.None;
+	}
 
 	[Signal] public delegate void LobbyChangedEventHandler();
 
@@ -52,12 +56,41 @@ public partial class MatchManager : Node
 
 	// Two ships make a match, and the host waits until the others say they are ready. 
 	// TDM needs somebody on each side.
-	public bool CanStart => !NetworkManager.Instance.IsActive
-		|| (NetworkManager.Instance.Peers.Count >= 2
-			&& NetworkManager.Instance.Peers.All(id => id == ServerPeerId || _ready.Contains(id))
-			&& (Mode != MatchMode.TeamDeathmatch || BothSidesManned));
+	public bool CanStart
+	{
+		get
+		{
+			if (!NetworkManager.Instance.IsActive) return true;
+			if (NetworkManager.Instance.Peers.Count < 2) return false;
 
-	public bool BothSidesManned => Teams.Both.All(team => NetworkManager.Instance.Peers.Any(id => LobbyTeamOf(id) == team));
+			foreach (int peerId in NetworkManager.Instance.Peers)
+			{
+				if (peerId != ServerPeerId && !_ready.Contains(peerId)) return false;
+			}
+			return Mode != MatchMode.TeamDeathmatch || BothSidesManned;
+		}
+	}
+
+	public bool BothSidesManned
+	{
+		get
+		{
+			foreach (int team in Teams.Both)
+			{
+				if (!LobbySideHasPlayer(team)) return false;
+			}
+			return true;
+		}
+	}
+
+	private bool LobbySideHasPlayer(int team)
+	{
+		foreach (int peerId in NetworkManager.Instance.Peers)
+		{
+			if (LobbyTeamOf(peerId) == team) return true;
+		}
+		return false;
+	}
 
 	public override void _Ready()
 	{
@@ -136,15 +169,22 @@ public partial class MatchManager : Node
 
 		AssignTeams();
 		int[] teamPeers = _lobbyTeams.Keys.ToArray();
-		Rpc(MethodName.SyncLobby, _ready.ToArray(), KillLimit, TimeLimitMinutes, (int)Mode,
-			teamPeers, teamPeers.Select(id => _lobbyTeams[id]).ToArray());
+		int[] teamSides = new int[teamPeers.Length];
+		for (int i = 0; i < teamPeers.Length; i++)
+			teamSides[i] = _lobbyTeams[teamPeers[i]];
+
+		Rpc(MethodName.SyncLobby, _ready.ToArray(), KillLimit, TimeLimitMinutes, (int)Mode, teamPeers, teamSides);
 	}
 
 	// Server: whoever left gives up their side, and whoever has none joins the smaller one.
 	private void AssignTeams()
 	{
-		foreach (int gone in _lobbyTeams.Keys.Where(id => !NetworkManager.Instance.Peers.Contains(id)).ToList())
-			_lobbyTeams.Remove(gone);
+		// A copy of the keys, because the loop removes from the dictionary.
+		foreach (int peerId in _lobbyTeams.Keys.ToList())
+		{
+			if (!NetworkManager.Instance.Peers.Contains(peerId))
+				_lobbyTeams.Remove(peerId);
+		}
 
 		foreach (int peerId in NetworkManager.Instance.Peers.OrderBy(id => id))
 		{
@@ -273,17 +313,34 @@ public partial class MatchManager : Node
 	public bool IsTeamMatch => Mode == MatchMode.TeamDeathmatch;
 
 	// None outside a team match, and for anything off the roster.
-	public int TeamOf(int participantId) =>
-		IsTeamMatch && _matchTeams.TryGetValue(participantId, out int team) ? team : Teams.None;
+	public int TeamOf(int participantId)
+	{
+		if (IsTeamMatch && _matchTeams.TryGetValue(participantId, out int team)) return team;
+		return Teams.None;
+	}
 
 	public bool AreTeammates(int a, int b) => a != b && TeamOf(a) != Teams.None && TeamOf(a) == TeamOf(b);
 
 	// Kills by everyone who played on the side, including anyone who has since left.
-	public int TeamKills(int team) =>
-		MatchStats.Entries.Where(e => TeamOf(e.Key) == team).Sum(e => e.Value.Kills);
+	public int TeamKills(int team)
+	{
+		int kills = 0;
+		foreach (KeyValuePair<int, MatchStats.Entry> pair in MatchStats.Entries)
+		{
+			if (TeamOf(pair.Key) == team) kills += pair.Value.Kills;
+		}
+		return kills;
+	}
 
-	public int TeamScore(int team) =>
-		MatchStats.Entries.Where(e => TeamOf(e.Key) == team).Sum(e => e.Value.Score);
+	public int TeamScore(int team)
+	{
+		int score = 0;
+		foreach (KeyValuePair<int, MatchStats.Entry> pair in MatchStats.Entries)
+		{
+			if (TeamOf(pair.Key) == team) score += pair.Value.Score;
+		}
+		return score;
+	}
 
 	// Long enough to see the explosion, short enough not to sit out the match.
 	private const double RespawnDelay = 3.0;
@@ -316,8 +373,10 @@ public partial class MatchManager : Node
 
 		// EventBus.Killed has already run, so the scoreboard behind this is up to date.
 		int leader = Leader();
-		int leaderKills = leader == Participants.None ? 0
-			: IsTeamMatch ? TeamKills(leader) : MatchStats.Entries[leader].Kills;
+		int leaderKills = 0;
+		if (leader != Participants.None)
+			leaderKills = IsTeamMatch ? TeamKills(leader) : MatchStats.Entries[leader].Kills;
+
 		if (leader != Participants.None && leaderKills >= KillLimit)
 		{
 			Rpc(MethodName.EndMatch, leader);
@@ -339,8 +398,11 @@ public partial class MatchManager : Node
 	{
 		if (IsTeamMatch)
 		{
-			int one = TeamKills(Teams.One), two = TeamKills(Teams.Two);
-			return one > two ? Teams.One : two > one ? Teams.Two : Teams.None;
+			int teamOneKills = TeamKills(Teams.One);
+			int teamTwoKills = TeamKills(Teams.Two);
+			if (teamOneKills > teamTwoKills) return Teams.One;
+			if (teamTwoKills > teamOneKills) return Teams.Two;
+			return Teams.None;
 		}
 
 		int best = Participants.None;
@@ -388,12 +450,25 @@ public partial class MatchManager : Node
 		// A match needs someone to play against: in a team match a side with nobody left forfeits.
 		if (!NetworkManager.Instance.IsServer || _matchOver) return;
 
-		var playing = NetworkManager.Instance.Peers.Where(id => _spawnOrder.Contains(id)).ToList();
+		var playing = new List<int>();
+		foreach (int peerId in NetworkManager.Instance.Peers)
+		{
+			if (_spawnOrder.Contains(peerId)) playing.Add(peerId);
+		}
+
 		if (IsTeamMatch)
 		{
-			int[] manned = Teams.Both.Where(team => playing.Any(id => TeamOf(id) == team)).ToArray();
-			if (manned.Length < 2)
-				Rpc(MethodName.EndMatch, manned.Length == 1 ? manned[0] : Teams.None);
+			var manned = new List<int>();
+			foreach (int team in Teams.Both)
+			{
+				if (playing.Any(id => TeamOf(id) == team)) manned.Add(team);
+			}
+
+			if (manned.Count < 2)
+			{
+				int winner = manned.Count == 1 ? manned[0] : Teams.None;
+				Rpc(MethodName.EndMatch, winner);
+			}
 		}
 		else if (playing.Count < 2)
 		{

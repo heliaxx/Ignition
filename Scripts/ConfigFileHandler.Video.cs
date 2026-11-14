@@ -33,42 +33,42 @@ public partial class ConfigFileHandler
 
 	public void ResetVideoSettings()
 	{
-		config.SetValue("video", "fps",             DefaultFps);
-		config.SetValue("video", "mode",            DefaultMode);
-		config.SetValue("video", "vsync",           DefaultVsync);
-		config.SetValue("video", "fxaa",            DefaultFxaa);
-		config.SetValue("video", "taa",             DefaultTaa);
-		config.SetValue("video", "msaa",            DefaultMsaa);
-		config.SetValue("video", "resolution",      DefaultResolution);
-		config.SetValue("video", "render_scale",    DefaultRenderScale);
-		config.SetValue("video", "upscaler",        DefaultUpscaler);
-		config.SetValue("video", "show_fps_meter",  DefaultShowFpsMeter);
-		config.SetValue("video", "show_ship_model", DefaultShowShipModel);
-		config.SetValue("video", "cockpit_fov",     DefaultCockpitFov);
-		config.SetValue("video", "ssao",            DefaultSsao);
-		config.SetValue("video", "volumetric_fog",  DefaultVolumetricFog);
-		config.Save(SETTINGS_FILE_PATH);
+		_config.SetValue("video", "fps",             DefaultFps);
+		_config.SetValue("video", "mode",            DefaultMode);
+		_config.SetValue("video", "vsync",           DefaultVsync);
+		_config.SetValue("video", "fxaa",            DefaultFxaa);
+		_config.SetValue("video", "taa",             DefaultTaa);
+		_config.SetValue("video", "msaa",            DefaultMsaa);
+		_config.SetValue("video", "resolution",      DefaultResolution);
+		_config.SetValue("video", "render_scale",    DefaultRenderScale);
+		_config.SetValue("video", "upscaler",        DefaultUpscaler);
+		_config.SetValue("video", "show_fps_meter",  DefaultShowFpsMeter);
+		_config.SetValue("video", "show_ship_model", DefaultShowShipModel);
+		_config.SetValue("video", "cockpit_fov",     DefaultCockpitFov);
+		_config.SetValue("video", "ssao",            DefaultSsao);
+		_config.SetValue("video", "volumetric_fog",  DefaultVolumetricFog);
+		_config.Save(SETTINGS_FILE_PATH);
 		ApplyVideoSettings();
 	}
 
 	public bool GetShowFpsMeter()
 	{
-		return config.HasSectionKey("video", "show_fps_meter")
-			? (bool)config.GetValue("video", "show_fps_meter")
+		return _config.HasSectionKey("video", "show_fps_meter")
+			? (bool)_config.GetValue("video", "show_fps_meter")
 			: DefaultShowFpsMeter;
 	}
 
 	public bool GetShowShipModel()
 	{
-		return config.HasSectionKey("video", "show_ship_model")
-			? (bool)config.GetValue("video", "show_ship_model")
+		return _config.HasSectionKey("video", "show_ship_model")
+			? (bool)_config.GetValue("video", "show_ship_model")
 			: DefaultShowShipModel;
 	}
 
 	public int GetCockpitFov()
 	{
-		return config.HasSectionKey("video", "cockpit_fov")
-			? Mathf.Clamp((int)config.GetValue("video", "cockpit_fov"), MinCockpitFov, MaxCockpitFov)
+		return _config.HasSectionKey("video", "cockpit_fov")
+			? Mathf.Clamp((int)_config.GetValue("video", "cockpit_fov"), MinCockpitFov, MaxCockpitFov)
 			: DefaultCockpitFov;
 	}
 
@@ -77,8 +77,8 @@ public partial class ConfigFileHandler
 		bool changed = false;
 		void Ensure(string key, Variant value)
 		{
-			if (config.HasSectionKey("video", key)) return;
-			config.SetValue("video", key, value);
+			if (_config.HasSectionKey("video", key)) return;
+			_config.SetValue("video", key, value);
 			changed = true;
 		}
 		Ensure("fps",             DefaultFps);
@@ -95,7 +95,7 @@ public partial class ConfigFileHandler
 		Ensure("cockpit_fov",     DefaultCockpitFov);
 		Ensure("ssao",            DefaultSsao);
 		Ensure("volumetric_fog",  DefaultVolumetricFog);
-		if (changed) config.Save(SETTINGS_FILE_PATH);
+		if (changed) _config.Save(SETTINGS_FILE_PATH);
 	}
 
 	public static DisplayServer.VSyncMode ParseVsyncMode(string value) => value.ToLowerInvariant() switch

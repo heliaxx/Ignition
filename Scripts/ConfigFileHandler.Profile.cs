@@ -7,15 +7,15 @@ public partial class ConfigFileHandler
 	// The name other players see. It is stored in the config file, and also in Steam's profile if Steam is available.
 	public string LoadPlayerName()
 	{
-		if (config.HasSectionKey("profile", "name"))
+		if (_config.HasSectionKey("profile", "name"))
 		{
-			string stored = config.GetValue("profile", "name").AsString();
+			string stored = _config.GetValue("profile", "name").AsString();
 			if (!string.IsNullOrWhiteSpace(stored)) return stored;
 		}
 
 		string steamName = SteamManager.Instance?.PersonaName ?? "";
 		SavePlayerName(steamName.Trim().Length > 0 ? steamName : $"Pilot {GD.Randi() % 9000 + 1000}");
-		return config.GetValue("profile", "name").AsString();
+		return _config.GetValue("profile", "name").AsString();
 	}
 
 	public void SavePlayerName(string name)

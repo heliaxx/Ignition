@@ -23,9 +23,9 @@ public partial class Graphics : Control
 	[Export] private Button backBtn;
 	[Export] private Label hintLabel;
 
-	private ConfigFileHandler configHandler;
-	private readonly int?[] fpsOptions = { null, 30, 60, 90, 144, 240 }; // null = Unlimited
-	private readonly int[] renderScaleOptions = { 100, 75, 67, 50 };     // percent
+	private ConfigFileHandler _configHandler;
+	private readonly int?[] _fpsOptions = { null, 30, 60, 90, 144, 240 }; // null = Unlimited
+	private readonly int[] _renderScaleOptions = { 100, 75, 67, 50 };     // percent
 
 	// What each quality preset sets. The rest are preferences, not strictly quality.
 	private readonly record struct Preset(string Name, string Msaa, bool Fxaa, bool Taa, int RenderScale,
@@ -61,7 +61,7 @@ public partial class Graphics : Control
 		backBtn ??= GetNode<Button>("%BackBtn");
 		hintLabel ??= GetNode<Label>("%HintLabel");
 
-		configHandler = GetTree().Root.GetNode<ConfigFileHandler>("/root/ConfigFileHandler");
+		_configHandler = GetTree().Root.GetNode<ConfigFileHandler>("/root/ConfigFileHandler");
 
 		InitializeFPSDropdown();
 		InitializeModeDropdown();
@@ -95,7 +95,7 @@ public partial class Graphics : Control
 		RegisterHint(fpsDropdown, "Caps rendered FPS. Lower values reduce GPU load.");
 		RegisterHint(modeDropdown, "Windowed: resizable window.\n \nBorderless: fullscreen window, fast alt-tabbing.\n \nFullscreen: marginally lower latency and better performance.");
 		RegisterHint(vsyncDropdown, "Syncs rendered frames to the monitor refresh rate to prevent tearing.\n \nEnabled: adds a little input latency.\n \nAdaptive: only syncs if the frame rate keeps up.");
-		RegisterHint(fxaaCheck, () => configHandler.FxaaBlocked
+		RegisterHint(fxaaCheck, () => _configHandler.FxaaBlocked
 			? "FXAA is unavailable with the Bilinear upscaler below native render scale. Switch to FSR or render at 100% to use it."
 			: "Fast approximate anti-aliasing. Cheaply smooths jagged edges at the cost of slight blur.");
 		RegisterHint(taaCheck, () => upscalerDropdown.Selected == 2
@@ -125,8 +125,8 @@ public partial class Graphics : Control
 	{
 		fpsDropdown.Clear();
 		fpsDropdown.AddItem("UNLIMITED");
-		for (int i = 1; i < fpsOptions.Length; i++)
-			fpsDropdown.AddItem($"{fpsOptions[i]} FPS");
+		for (int i = 1; i < _fpsOptions.Length; i++)
+			fpsDropdown.AddItem($"{_fpsOptions[i]} FPS");
 	}
 
 	private void InitializeModeDropdown()
@@ -167,7 +167,7 @@ public partial class Graphics : Control
 	private void InitializeRenderScaleDropdown()
 	{
 		renderScaleDropdown.Clear();
-		foreach (int scale in renderScaleOptions)
+		foreach (int scale in _renderScaleOptions)
 			renderScaleDropdown.AddItem($"{scale}%");
 	}
 
@@ -198,12 +198,12 @@ public partial class Graphics : Control
 
 	private void LoadCurrentSettings()
 	{
-		var videoSettings = configHandler.LoadVideoSettings();
+		var videoSettings = _configHandler.LoadVideoSettings();
 
 		int fps = videoSettings.ContainsKey("fps") ? (int)videoSettings["fps"] : 144;
-		for (int i = 0; i < fpsOptions.Length; i++)
+		for (int i = 0; i < _fpsOptions.Length; i++)
 		{
-			if ((fpsOptions[i] ?? 0) == fps)
+			if ((_fpsOptions[i] ?? 0) == fps)
 			{
 				fpsDropdown.Selected = i;
 				break;
@@ -237,16 +237,16 @@ public partial class Graphics : Control
 		};
 
 		int scale = videoSettings.ContainsKey("render_scale") ? (int)videoSettings["render_scale"] : 100;
-		int scaleIndex = Array.IndexOf(renderScaleOptions, scale);
+		int scaleIndex = Array.IndexOf(_renderScaleOptions, scale);
 		renderScaleDropdown.Selected = scaleIndex >= 0 ? scaleIndex : 0;
 
 		string upscaler = videoSettings.ContainsKey("upscaler") ? videoSettings["upscaler"].ToString() : "bilinear";
 		upscalerDropdown.Selected = upscaler switch { "fsr1" => 1, "fsr2" => 2, _ => 0 };
 
-		fpsMeterCheck.ButtonPressed = configHandler.GetShowFpsMeter();
-		shipModelCheck.ButtonPressed = configHandler.GetShowShipModel();
-		cockpitFovSlider.Value = configHandler.GetCockpitFov();
-		cockpitFovValue.Text = $"{configHandler.GetCockpitFov()}°";
+		fpsMeterCheck.ButtonPressed = _configHandler.GetShowFpsMeter();
+		shipModelCheck.ButtonPressed = _configHandler.GetShowShipModel();
+		cockpitFovSlider.Value = _configHandler.GetCockpitFov();
+		cockpitFovValue.Text = $"{_configHandler.GetCockpitFov()}°";
 
 		UpdateResolutionEnabled();
 		UpdateFxaaEnabled();
@@ -257,7 +257,7 @@ public partial class Graphics : Control
 	// Custom when the settings match no preset, as after changing one of them by hand.
 	private void UpdatePresetSelection()
 	{
-		var video = configHandler.LoadVideoSettings();
+		var video = _configHandler.LoadVideoSettings();
 		int match = Array.FindIndex(Presets, p =>
 			video["msaa"].AsString() == p.Msaa
 			&& video["fxaa"].AsBool() == p.Fxaa
@@ -272,14 +272,14 @@ public partial class Graphics : Control
 	private void _on_preset_dropdown_item_selected(int index)
 	{
 		Preset preset = Presets[index];
-		configHandler.SaveVideoSettings("msaa", preset.Msaa);
-		configHandler.SaveVideoSettings("fxaa", preset.Fxaa);
-		configHandler.SaveVideoSettings("taa", preset.Taa);
-		configHandler.SaveVideoSettings("render_scale", preset.RenderScale);
-		configHandler.SaveVideoSettings("upscaler", preset.Upscaler);
-		configHandler.SaveVideoSettings("ssao", preset.Ssao);
-		configHandler.SaveVideoSettings("volumetric_fog", preset.VolumetricFog);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("msaa", preset.Msaa);
+		_configHandler.SaveVideoSettings("fxaa", preset.Fxaa);
+		_configHandler.SaveVideoSettings("taa", preset.Taa);
+		_configHandler.SaveVideoSettings("render_scale", preset.RenderScale);
+		_configHandler.SaveVideoSettings("upscaler", preset.Upscaler);
+		_configHandler.SaveVideoSettings("ssao", preset.Ssao);
+		_configHandler.SaveVideoSettings("volumetric_fog", preset.VolumetricFog);
+		_configHandler.ApplyVideoSettings();
 		LoadCurrentSettings();
 	}
 
@@ -291,7 +291,7 @@ public partial class Graphics : Control
 
 	private void UpdateFxaaEnabled()
 	{
-		fxaaCheck.Disabled = configHandler.FxaaBlocked;
+		fxaaCheck.Disabled = _configHandler.FxaaBlocked;
 	}
 
 	// FSR 2.2 brings its own temporal anti-aliasing, so TAA does nothing beside it. FSR 1.0 only
@@ -299,49 +299,49 @@ public partial class Graphics : Control
 	private void UpdateUpscalerDependents()
 	{
 		taaCheck.Disabled = upscalerDropdown.Selected == 2;
-		upscalerDropdown.SetItemDisabled(1, renderScaleOptions[renderScaleDropdown.Selected] == 100);
+		upscalerDropdown.SetItemDisabled(1, _renderScaleOptions[renderScaleDropdown.Selected] == 100);
 	}
 
 	private void _on_fps_dropdown_item_selected(int index)
 	{
-		configHandler.SaveVideoSettings("fps", fpsOptions[index] ?? 0);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("fps", _fpsOptions[index] ?? 0);
+		_configHandler.ApplyVideoSettings();
 	}
 
 	private void _on_mode_dropdown_item_selected(int index)
 	{
 		string mode = index switch { 0 => "windowed", 1 => "borderless", _ => "fullscreen" };
-		configHandler.SaveVideoSettings("mode", mode);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("mode", mode);
+		_configHandler.ApplyVideoSettings();
 		UpdateResolutionEnabled();
 	}
 
 	private void _on_vsync_dropdown_item_selected(int index)
 	{
 		string vsync = index switch { 1 => "enabled", 2 => "adaptive", _ => "disabled" };
-		configHandler.SaveVideoSettings("vsync", vsync);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("vsync", vsync);
+		_configHandler.ApplyVideoSettings();
 	}
 
 	private void _on_fxaa_check_toggled(bool toggled)
 	{
-		configHandler.SaveVideoSettings("fxaa", toggled);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("fxaa", toggled);
+		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
 	private void _on_taa_check_toggled(bool toggled)
 	{
-		configHandler.SaveVideoSettings("taa", toggled);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("taa", toggled);
+		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
 	private void _on_msaa_dropdown_item_selected(int index)
 	{
 		string msaaStr = index switch { 1 => "2x", 2 => "4x", 3 => "8x", _ => "disabled" };
-		configHandler.SaveVideoSettings("msaa", msaaStr);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("msaa", msaaStr);
+		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
@@ -356,14 +356,14 @@ public partial class Graphics : Control
 			4 => "3840x2160",
 			_ => "1920x1080"
 		};
-		configHandler.SaveVideoSettings("resolution", resStr);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("resolution", resStr);
+		_configHandler.ApplyVideoSettings();
 	}
 
 	private void _on_render_scale_dropdown_item_selected(int index)
 	{
-		configHandler.SaveVideoSettings("render_scale", renderScaleOptions[index]);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("render_scale", _renderScaleOptions[index]);
+		_configHandler.ApplyVideoSettings();
 		UpdateFxaaEnabled();
 		UpdateUpscalerDependents();
 		UpdatePresetSelection();
@@ -372,8 +372,8 @@ public partial class Graphics : Control
 	private void _on_upscaler_dropdown_item_selected(int index)
 	{
 		string upscaler = index switch { 1 => "fsr1", 2 => "fsr2", _ => "bilinear" };
-		configHandler.SaveVideoSettings("upscaler", upscaler);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("upscaler", upscaler);
+		_configHandler.ApplyVideoSettings();
 		UpdateFxaaEnabled();
 		UpdateUpscalerDependents();
 		UpdatePresetSelection();
@@ -381,31 +381,31 @@ public partial class Graphics : Control
 
 	private void _on_ssao_check_toggled(bool toggled)
 	{
-		configHandler.SaveVideoSettings("ssao", toggled);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("ssao", toggled);
+		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
 	private void _on_volumetric_fog_check_toggled(bool toggled)
 	{
-		configHandler.SaveVideoSettings("volumetric_fog", toggled);
-		configHandler.ApplyVideoSettings();
+		_configHandler.SaveVideoSettings("volumetric_fog", toggled);
+		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
 	private void _on_fps_meter_check_toggled(bool toggled)
 	{
-		configHandler.SaveVideoSettings("show_fps_meter", toggled);
+		_configHandler.SaveVideoSettings("show_fps_meter", toggled);
 	}
 
 	private void _on_ship_model_check_toggled(bool toggled)
 	{
-		configHandler.SaveVideoSettings("show_ship_model", toggled);
+		_configHandler.SaveVideoSettings("show_ship_model", toggled);
 	}
 
 	private void _on_cockpit_fov_slider_value_changed(double value)
 	{
-		configHandler.SaveVideoSettings("cockpit_fov", (int)value);
+		_configHandler.SaveVideoSettings("cockpit_fov", (int)value);
 		cockpitFovValue.Text = $"{(int)value}°";
 	}
 
@@ -416,7 +416,7 @@ public partial class Graphics : Control
 
 	private void _on_reset_btn_pressed()
 	{
-		configHandler.ResetVideoSettings();
+		_configHandler.ResetVideoSettings();
 		LoadCurrentSettings();
 	}
 }

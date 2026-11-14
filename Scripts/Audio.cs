@@ -3,27 +3,27 @@ using System;
 
 public partial class Audio : Control
 {
-    private Slider generalVolumeSlider;
-    private Slider musicVolumeSlider;
-    private Slider sfxVolumeSlider;
-    private Label generalVolumeValue;
-    private Label musicVolumeValue;
-    private Label sfxVolumeValue;
+    private Slider _generalVolumeSlider;
+    private Slider _musicVolumeSlider;
+    private Slider _sfxVolumeSlider;
+    private Label _generalVolumeValue;
+    private Label _musicVolumeValue;
+    private Label _sfxVolumeValue;
 
     public override void _Ready()
     {
-        generalVolumeSlider = GetNode<Slider>("%VolGeneralSlider");
-        musicVolumeSlider = GetNode<Slider>("%VolMusicSlider");
-        sfxVolumeSlider = GetNode<Slider>("%VolSFXSlider");
-        generalVolumeValue = GetNode<Label>("%VolGeneralValue");
-        musicVolumeValue = GetNode<Label>("%VolMusicValue");
-        sfxVolumeValue = GetNode<Label>("%VolSFXValue");
+        _generalVolumeSlider = GetNode<Slider>("%VolGeneralSlider");
+        _musicVolumeSlider = GetNode<Slider>("%VolMusicSlider");
+        _sfxVolumeSlider = GetNode<Slider>("%VolSFXSlider");
+        _generalVolumeValue = GetNode<Label>("%VolGeneralValue");
+        _musicVolumeValue = GetNode<Label>("%VolMusicValue");
+        _sfxVolumeValue = GetNode<Label>("%VolSFXValue");
 
         LoadSettingsIntoUi();
 
-        generalVolumeSlider.ValueChanged += value => OnVolumeChanged("general_volume", value);
-        musicVolumeSlider.ValueChanged += value => OnVolumeChanged("music_volume", value);
-        sfxVolumeSlider.ValueChanged += value => OnVolumeChanged("sfx_volume", value);
+        _generalVolumeSlider.ValueChanged += value => OnVolumeChanged("general_volume", value);
+        _musicVolumeSlider.ValueChanged += value => OnVolumeChanged("music_volume", value);
+        _sfxVolumeSlider.ValueChanged += value => OnVolumeChanged("sfx_volume", value);
 
         MenuUtils.AttachButtonSounds(this);
     }
@@ -42,19 +42,19 @@ public partial class Audio : Control
         var audioSettings = ConfigFileHandler.Instance.LoadAudioSettings();
 
         if (audioSettings.TryGetValue("general_volume", out Variant generalVol))
-            generalVolumeSlider.Value = Math.Min(generalVol.As<float>(), 1.0f) * 100.0f;
+            _generalVolumeSlider.Value = Math.Min(generalVol.As<float>(), 1.0f) * 100.0f;
         if (audioSettings.TryGetValue("music_volume", out Variant musicVol))
-            musicVolumeSlider.Value = Math.Min(musicVol.As<float>(), 1.0f) * 100.0f;
+            _musicVolumeSlider.Value = Math.Min(musicVol.As<float>(), 1.0f) * 100.0f;
         if (audioSettings.TryGetValue("sfx_volume", out Variant sfxVol))
-            sfxVolumeSlider.Value = Math.Min(sfxVol.As<float>(), 1.0f) * 100.0f;
+            _sfxVolumeSlider.Value = Math.Min(sfxVol.As<float>(), 1.0f) * 100.0f;
         ShowVolumes();
     }
 
     private void ShowVolumes()
     {
-        generalVolumeValue.Text = $"{generalVolumeSlider.Value:0}%";
-        musicVolumeValue.Text = $"{musicVolumeSlider.Value:0}%";
-        sfxVolumeValue.Text = $"{sfxVolumeSlider.Value:0}%";
+        _generalVolumeValue.Text = $"{_generalVolumeSlider.Value:0}%";
+        _musicVolumeValue.Text = $"{_musicVolumeSlider.Value:0}%";
+        _sfxVolumeValue.Text = $"{_sfxVolumeSlider.Value:0}%";
     }
 
     private void OnVolumeChanged(string key, double sliderValue)

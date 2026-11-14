@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 public partial class ConfigFileHandler : Node
 {
-	private ConfigFile config = new ConfigFile();
+	private ConfigFile _config = new ConfigFile();
 	private const string SETTINGS_FILE_PATH = "user://settings.ini";
 
 	public static ConfigFileHandler Instance;
@@ -16,11 +16,11 @@ public partial class ConfigFileHandler : Node
 			SetDefaultVideoSettings();
 			SetDefaultAudioSettings();
 			SetDefaultControlSettings();
-			config.Save(SETTINGS_FILE_PATH);
+			_config.Save(SETTINGS_FILE_PATH);
 		}
 		else
 		{
-			config.Load(SETTINGS_FILE_PATH);
+			_config.Load(SETTINGS_FILE_PATH);
 		}
 
 		EnsureVideoDefaults();
@@ -35,58 +35,58 @@ public partial class ConfigFileHandler : Node
 	private void SetDefaultKeybindings()
 	{
 		foreach (var kvp in DefaultKeybindings)
-			config.SetValue("keybinding", kvp.Key, kvp.Value);
+			_config.SetValue("keybinding", kvp.Key, kvp.Value);
 	}
 
 	private void SetDefaultVideoSettings()
 	{
-		config.SetValue("video", "fps",             DefaultFps);
-		config.SetValue("video", "mode",            DefaultMode);
-		config.SetValue("video", "vsync",           DefaultVsync);
-		config.SetValue("video", "fxaa",            DefaultFxaa);
-		config.SetValue("video", "taa",             DefaultTaa);
-		config.SetValue("video", "msaa",            DefaultMsaa);
-		config.SetValue("video", "resolution",      DefaultResolution);
-		config.SetValue("video", "render_scale",    DefaultRenderScale);
-		config.SetValue("video", "upscaler",        DefaultUpscaler);
-		config.SetValue("video", "show_fps_meter",  DefaultShowFpsMeter);
-		config.SetValue("video", "show_ship_model", DefaultShowShipModel);
-		config.SetValue("video", "cockpit_fov",     DefaultCockpitFov);
-		config.SetValue("video", "ssao",            DefaultSsao);
-		config.SetValue("video", "volumetric_fog",  DefaultVolumetricFog);
+		_config.SetValue("video", "fps",             DefaultFps);
+		_config.SetValue("video", "mode",            DefaultMode);
+		_config.SetValue("video", "vsync",           DefaultVsync);
+		_config.SetValue("video", "fxaa",            DefaultFxaa);
+		_config.SetValue("video", "taa",             DefaultTaa);
+		_config.SetValue("video", "msaa",            DefaultMsaa);
+		_config.SetValue("video", "resolution",      DefaultResolution);
+		_config.SetValue("video", "render_scale",    DefaultRenderScale);
+		_config.SetValue("video", "upscaler",        DefaultUpscaler);
+		_config.SetValue("video", "show_fps_meter",  DefaultShowFpsMeter);
+		_config.SetValue("video", "show_ship_model", DefaultShowShipModel);
+		_config.SetValue("video", "cockpit_fov",     DefaultCockpitFov);
+		_config.SetValue("video", "ssao",            DefaultSsao);
+		_config.SetValue("video", "volumetric_fog",  DefaultVolumetricFog);
 	}
 
 	private void SetDefaultAudioSettings()
 	{
-		config.SetValue("audio", "general_volume", DefaultGeneralVolume);
-		config.SetValue("audio", "music_volume",   DefaultMusicVolume);
-		config.SetValue("audio", "sfx_volume",     DefaultSfxVolume);
+		_config.SetValue("audio", "general_volume", DefaultGeneralVolume);
+		_config.SetValue("audio", "music_volume",   DefaultMusicVolume);
+		_config.SetValue("audio", "sfx_volume",     DefaultSfxVolume);
 	}
 
 	private void SetDefaultControlSettings()
 	{
-		config.SetValue("controls", "relative_mouse",    DefaultRelativeMouse);
-		config.SetValue("controls", "aim_sensitivity",   DefaultAimSensitivity);
-		config.SetValue("controls", "aim_power_curve",   DefaultAimPowerCurve);
-		config.SetValue("controls", "aim_deadzone",      DefaultAimDeadzone);
-		config.SetValue("controls", "auto_center_speed", DefaultAutoCenterSpeed);
+		_config.SetValue("controls", "relative_mouse",    DefaultRelativeMouse);
+		_config.SetValue("controls", "aim_sensitivity",   DefaultAimSensitivity);
+		_config.SetValue("controls", "aim_power_curve",   DefaultAimPowerCurve);
+		_config.SetValue("controls", "aim_deadzone",      DefaultAimDeadzone);
+		_config.SetValue("controls", "auto_center_speed", DefaultAutoCenterSpeed);
 	}
 
 	private Dictionary<string, Variant> LoadSection(string section)
 	{
 		Dictionary<string, Variant> result = new();
-		if (!config.HasSection(section))
+		if (!_config.HasSection(section))
 			return result;
 
-		foreach (string key in config.GetSectionKeys(section))
-			result[key] = config.GetValue(section, key);
+		foreach (string key in _config.GetSectionKeys(section))
+			result[key] = _config.GetValue(section, key);
 
 		return result;
 	}
 
 	private void SaveKey(string section, string key, Variant value)
 	{
-		config.SetValue(section, key, value);
-		config.Save(SETTINGS_FILE_PATH);
+		_config.SetValue(section, key, value);
+		_config.Save(SETTINGS_FILE_PATH);
 	}
 }

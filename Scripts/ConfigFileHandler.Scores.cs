@@ -9,8 +9,8 @@ public partial class ConfigFileHandler
 
 	public long LoadRushHighScore()
 	{
-		if (config.HasSectionKey("scores", "rush_high_score"))
-			return config.GetValue("scores", "rush_high_score").AsInt64();
+		if (_config.HasSectionKey("scores", "rush_high_score"))
+			return _config.GetValue("scores", "rush_high_score").AsInt64();
 		return 0;
 	}
 
@@ -21,8 +21,8 @@ public partial class ConfigFileHandler
 
 	public long LoadWaveHighScore()
 	{
-		if (config.HasSectionKey("scores", "wave_high_score"))
-			return config.GetValue("scores", "wave_high_score").AsInt64();
+		if (_config.HasSectionKey("scores", "wave_high_score"))
+			return _config.GetValue("scores", "wave_high_score").AsInt64();
 		return 0;
 	}
 
@@ -33,8 +33,8 @@ public partial class ConfigFileHandler
 
 	public double LoadSkirmishBestTime()
 	{
-		if (config.HasSectionKey("scores", "skirmish_best_time"))
-			return config.GetValue("scores", "skirmish_best_time").AsDouble();
+		if (_config.HasSectionKey("scores", "skirmish_best_time"))
+			return _config.GetValue("scores", "skirmish_best_time").AsDouble();
 		return 0;
 	}
 }

@@ -134,7 +134,11 @@ public partial class LevelDeathmatch : BaseLevel
 		if (team != Teams.None)
 		{
 			// Teammates take their side's points in roster order.
-			int slot = MatchManager.Instance.Roster.Take(index).Count(id => MatchManager.Instance.TeamOf(id) == team);
+			int slot = 0;
+			for (int i = 0; i < index; i++)
+			{
+				if (MatchManager.Instance.TeamOf(MatchManager.Instance.Roster[i]) == team) slot++;
+			}
 			return SpawnTransform(TeamSpawnIndex(team, slot));
 		}
 

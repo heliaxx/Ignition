@@ -27,7 +27,7 @@ public partial class LevelRush : BaseLevel
 
 	private const int PlacementAttempts = 20;
 
-	private HealthComponent _playerHealth;
+	private HullComponent _playerHealth;
 
 	private float _score = 0f;
 	private long _highScore = 0;
@@ -59,7 +59,7 @@ public partial class LevelRush : BaseLevel
 
 		_highScore = ConfigFileHandler.Instance?.LoadRushHighScore() ?? 0;
 
-		_playerHealth = PlayerShip.GetNode<HealthComponent>("HealthComponent");
+		_playerHealth = PlayerShip.GetNode<HullComponent>("HullComponent");
 
 		var ringScene = GD.Load<PackedScene>("res://Scenes/Ring.tscn");
 		for (int i = 0; i < RingsAhead; i++)

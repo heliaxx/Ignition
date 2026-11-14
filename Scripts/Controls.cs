@@ -8,7 +8,7 @@ public partial class Controls : Control
 	public PackedScene InputButtonScene;
 
 	private VBoxContainer ActionList;
-	private ScrollContainer keybindScroll;
+	private ScrollContainer _keybindScroll;
 	private int _keybindRowPitch;
 	// Whole rows only so they are not cut off
 	private const int KeybindRowsShown = 8;
@@ -16,20 +16,20 @@ public partial class Controls : Control
 	private string ActionToRemap = null;
 	private Button RemappingButton = null;
 	private AudioStreamPlayer _menuClick;
-	private HSlider aimSensitivitySlider;
-	private HSlider aimDeadzoneSlider;
-	private HSlider aimPowerCurveSlider;
-	private HSlider autoCenterSpeedSlider;
-	private Label aimSensitivityValue;
-	private Label aimDeadzoneValue;
-	private Label aimPowerCurveValue;
-	private Label autoCenterSpeedValue;
-	private CheckBox aimWidgetCheck;
-	private CheckBox vectorIndicatorCheck;
-	private OptionButton flightAssistToggleDropdown;
+	private HSlider _aimSensitivitySlider;
+	private HSlider _aimDeadzoneSlider;
+	private HSlider _aimPowerCurveSlider;
+	private HSlider _autoCenterSpeedSlider;
+	private Label _aimSensitivityValue;
+	private Label _aimDeadzoneValue;
+	private Label _aimPowerCurveValue;
+	private Label _autoCenterSpeedValue;
+	private CheckBox _aimWidgetCheck;
+	private CheckBox _vectorIndicatorCheck;
+	private OptionButton _flightAssistToggleDropdown;
 	private const int FlightAssistToggleOff = 0;
 	private const int FlightAssistTogglePartial = 1;
-	private OptionButton flightAssistModeDropdown;
+	private OptionButton _flightAssistModeDropdown;
 	private const int FlightAssistModeThrust = 0;
 	private const int FlightAssistModeThrottle = 1;
 	private const string Sections = "Center/SettingsPanel/Margin/Sections/";
@@ -57,6 +57,10 @@ public partial class Controls : Control
 		{ "target_cycle", "Select target ahead" },
 		{ "target_cycle_all", "Cycle targets" },
 		{ "free_look", "Look around" },
+		{ "power_fill_systems", "Systems power" },
+		{ "power_fill_engines", "Engines power" },
+		{ "power_fill_weapons", "Weapons power" },
+		{ "power_balance", "Power reset" },
 		{ "scoreboard", "Scoreboard" }
 	};
 
@@ -64,23 +68,23 @@ public partial class Controls : Control
 	{
 		InputButtonScene ??= GD.Load<PackedScene>("res://Scenes/InputButton.tscn");
 		ActionList = GetNode<VBoxContainer>(Sections + "KeyboardSettings/KeybindScroll/ActionList");
-		keybindScroll = GetNode<ScrollContainer>(Sections + "KeyboardSettings/KeybindScroll");
-		aimSensitivitySlider = GetNode<HSlider>(Sections + "MouseSettings/AimSensitivityRow/AimSensitivitySlider");
-		aimDeadzoneSlider = GetNode<HSlider>(Sections + "MouseSettings/AimDeadzoneRow/AimDeadzoneSlider");
-		aimPowerCurveSlider = GetNode<HSlider>(Sections + "MouseSettings/AimPowerCurveRow/AimPowerCurveSlider");
-		autoCenterSpeedSlider = GetNode<HSlider>(Sections + "MouseSettings/AutoCenterSpeedRow/AutoCenterSpeedSlider");
-		aimSensitivityValue = GetNode<Label>(Sections + "MouseSettings/AimSensitivityRow/AimSensitivityValue");
-		aimDeadzoneValue = GetNode<Label>(Sections + "MouseSettings/AimDeadzoneRow/AimDeadzoneValue");
-		aimPowerCurveValue = GetNode<Label>(Sections + "MouseSettings/AimPowerCurveRow/AimPowerCurveValue");
-		autoCenterSpeedValue = GetNode<Label>(Sections + "MouseSettings/AutoCenterSpeedRow/AutoCenterSpeedValue");
-		aimWidgetCheck = GetNode<CheckBox>(Sections + "MouseSettings/AimWidgetRow/AimWidgetCheck");
-		vectorIndicatorCheck = GetNode<CheckBox>(Sections + "MouseSettings/VectorIndicatorRow/VectorIndicatorCheck");
-		flightAssistToggleDropdown = GetNode<OptionButton>(Sections + "FlightSettings/FlightAssistToggleRow/FlightAssistToggleDropdown");
-		flightAssistToggleDropdown.AddItem("FULL / OFF", FlightAssistToggleOff);
-		flightAssistToggleDropdown.AddItem("FULL / PARTIAL", FlightAssistTogglePartial);
-		flightAssistModeDropdown = GetNode<OptionButton>(Sections + "FlightSettings/FlightAssistModeRow/FlightAssistModeDropdown");
-		flightAssistModeDropdown.AddItem("THRUST", FlightAssistModeThrust);
-		flightAssistModeDropdown.AddItem("THROTTLE", FlightAssistModeThrottle);
+		_keybindScroll = GetNode<ScrollContainer>(Sections + "KeyboardSettings/KeybindScroll");
+		_aimSensitivitySlider = GetNode<HSlider>(Sections + "MouseSettings/AimSensitivityRow/AimSensitivitySlider");
+		_aimDeadzoneSlider = GetNode<HSlider>(Sections + "MouseSettings/AimDeadzoneRow/AimDeadzoneSlider");
+		_aimPowerCurveSlider = GetNode<HSlider>(Sections + "MouseSettings/AimPowerCurveRow/AimPowerCurveSlider");
+		_autoCenterSpeedSlider = GetNode<HSlider>(Sections + "MouseSettings/AutoCenterSpeedRow/AutoCenterSpeedSlider");
+		_aimSensitivityValue = GetNode<Label>(Sections + "MouseSettings/AimSensitivityRow/AimSensitivityValue");
+		_aimDeadzoneValue = GetNode<Label>(Sections + "MouseSettings/AimDeadzoneRow/AimDeadzoneValue");
+		_aimPowerCurveValue = GetNode<Label>(Sections + "MouseSettings/AimPowerCurveRow/AimPowerCurveValue");
+		_autoCenterSpeedValue = GetNode<Label>(Sections + "MouseSettings/AutoCenterSpeedRow/AutoCenterSpeedValue");
+		_aimWidgetCheck = GetNode<CheckBox>(Sections + "MouseSettings/AimWidgetRow/AimWidgetCheck");
+		_vectorIndicatorCheck = GetNode<CheckBox>(Sections + "MouseSettings/VectorIndicatorRow/VectorIndicatorCheck");
+		_flightAssistToggleDropdown = GetNode<OptionButton>(Sections + "FlightSettings/FlightAssistToggleRow/FlightAssistToggleDropdown");
+		_flightAssistToggleDropdown.AddItem("FULL / OFF", FlightAssistToggleOff);
+		_flightAssistToggleDropdown.AddItem("FULL / PARTIAL", FlightAssistTogglePartial);
+		_flightAssistModeDropdown = GetNode<OptionButton>(Sections + "FlightSettings/FlightAssistModeRow/FlightAssistModeDropdown");
+		_flightAssistModeDropdown.AddItem("THRUST", FlightAssistModeThrust);
+		_flightAssistModeDropdown.AddItem("THROTTLE", FlightAssistModeThrottle);
 
 		LoadMouseSettings();
 		BindMouseSettingsSignals();
@@ -94,50 +98,50 @@ public partial class Controls : Control
 	{
 		int separation = ActionList.GetThemeConstant("separation");
 		_keybindRowPitch = Mathf.RoundToInt(ActionList.GetChild<Control>(0).GetCombinedMinimumSize().Y) + separation;
-		keybindScroll.CustomMinimumSize = new Vector2(0, KeybindRowsShown * _keybindRowPitch - separation);
-		keybindScroll.GetVScrollBar().Step = _keybindRowPitch;
-		keybindScroll.GuiInput += OnKeybindScrollInput;
+		_keybindScroll.CustomMinimumSize = new Vector2(0, KeybindRowsShown * _keybindRowPitch - separation);
+		_keybindScroll.GetVScrollBar().Step = _keybindRowPitch;
+		_keybindScroll.GuiInput += OnKeybindScrollInput;
 	}
 
 	private void OnKeybindScrollInput(InputEvent @event)
 	{
-		if (@event is not InputEventMouseButton { Pressed: true } button) return;
+		if (@event is not InputEventMouseButton button || !button.Pressed) return;
 
 		int rows = button.ButtonIndex switch { MouseButton.WheelUp => -1, MouseButton.WheelDown => 1, _ => 0 };
 		if (rows == 0) return;
 
-		keybindScroll.ScrollVertical += rows * _keybindRowPitch;
-		keybindScroll.AcceptEvent();
+		_keybindScroll.ScrollVertical += rows * _keybindRowPitch;
+		_keybindScroll.AcceptEvent();
 	}
 
 	private void LoadMouseSettings()
 	{
 		var settings = ConfigFileHandler.Instance.LoadControlSettings();
 
-		aimSensitivitySlider.Value = settings.ContainsKey("aim_sensitivity") ? settings["aim_sensitivity"].AsSingle() : 0.5f;
-		aimDeadzoneSlider.Value = settings.ContainsKey("aim_deadzone") ? settings["aim_deadzone"].AsSingle() : 0.05f;
-		aimPowerCurveSlider.Value = settings.ContainsKey("aim_power_curve") ? settings["aim_power_curve"].AsSingle() : 2.0f;
-		autoCenterSpeedSlider.Value = settings.ContainsKey("auto_center_speed") ? settings["auto_center_speed"].AsSingle() : 8.0f;
-		aimWidgetCheck.ButtonPressed = !settings.ContainsKey("show_aim_widget") || settings["show_aim_widget"].AsBool();
-		vectorIndicatorCheck.ButtonPressed = settings.ContainsKey("show_vector_indicator") && settings["show_vector_indicator"].AsBool();
+		_aimSensitivitySlider.Value = settings.ContainsKey("aim_sensitivity") ? settings["aim_sensitivity"].AsSingle() : 0.5f;
+		_aimDeadzoneSlider.Value = settings.ContainsKey("aim_deadzone") ? settings["aim_deadzone"].AsSingle() : 0.05f;
+		_aimPowerCurveSlider.Value = settings.ContainsKey("aim_power_curve") ? settings["aim_power_curve"].AsSingle() : 2.0f;
+		_autoCenterSpeedSlider.Value = settings.ContainsKey("auto_center_speed") ? settings["auto_center_speed"].AsSingle() : 8.0f;
+		_aimWidgetCheck.ButtonPressed = !settings.ContainsKey("show_aim_widget") || settings["show_aim_widget"].AsBool();
+		_vectorIndicatorCheck.ButtonPressed = settings.ContainsKey("show_vector_indicator") && settings["show_vector_indicator"].AsBool();
 		bool partial = settings.ContainsKey("toggle_partial") && settings["toggle_partial"].AsBool();
-		flightAssistToggleDropdown.Select(partial ? FlightAssistTogglePartial : FlightAssistToggleOff);
+		_flightAssistToggleDropdown.Select(partial ? FlightAssistTogglePartial : FlightAssistToggleOff);
 		bool throttleMode = settings.ContainsKey("throttle_mode") && settings["throttle_mode"].AsBool();
-		flightAssistModeDropdown.Select(throttleMode ? FlightAssistModeThrottle : FlightAssistModeThrust);
+		_flightAssistModeDropdown.Select(throttleMode ? FlightAssistModeThrottle : FlightAssistModeThrust);
 
 		UpdateMouseSettingsUi();
 	}
 
 	private void BindMouseSettingsSignals()
 	{
-		aimSensitivitySlider.ValueChanged += OnAimSensitivityChanged;
-		aimDeadzoneSlider.ValueChanged += OnAimDeadzoneChanged;
-		aimPowerCurveSlider.ValueChanged += OnAimPowerCurveChanged;
-		autoCenterSpeedSlider.ValueChanged += OnAutoCenterSpeedChanged;
-		aimWidgetCheck.Toggled += OnAimWidgetToggled;
-		vectorIndicatorCheck.Toggled += OnVectorIndicatorToggled;
-		flightAssistToggleDropdown.ItemSelected += OnFlightAssistToggleSelected;
-		flightAssistModeDropdown.ItemSelected += OnFlightAssistModeSelected;
+		_aimSensitivitySlider.ValueChanged += OnAimSensitivityChanged;
+		_aimDeadzoneSlider.ValueChanged += OnAimDeadzoneChanged;
+		_aimPowerCurveSlider.ValueChanged += OnAimPowerCurveChanged;
+		_autoCenterSpeedSlider.ValueChanged += OnAutoCenterSpeedChanged;
+		_aimWidgetCheck.Toggled += OnAimWidgetToggled;
+		_vectorIndicatorCheck.Toggled += OnVectorIndicatorToggled;
+		_flightAssistToggleDropdown.ItemSelected += OnFlightAssistToggleSelected;
+		_flightAssistModeDropdown.ItemSelected += OnFlightAssistModeSelected;
 	}
 
 	private void OnAimWidgetToggled(bool shown)
@@ -152,13 +156,13 @@ public partial class Controls : Control
 
 	private void OnFlightAssistToggleSelected(long index)
 	{
-		bool partial = flightAssistToggleDropdown.GetItemId((int)index) == FlightAssistTogglePartial;
+		bool partial = _flightAssistToggleDropdown.GetItemId((int)index) == FlightAssistTogglePartial;
 		ConfigFileHandler.Instance.SaveControlSettings("toggle_partial", partial);
 	}
 
 	private void OnFlightAssistModeSelected(long index)
 	{
-		bool throttleMode = flightAssistModeDropdown.GetItemId((int)index) == FlightAssistModeThrottle;
+		bool throttleMode = _flightAssistModeDropdown.GetItemId((int)index) == FlightAssistModeThrottle;
 		ConfigFileHandler.Instance.SaveControlSettings("throttle_mode", throttleMode);
 	}
 
@@ -188,10 +192,10 @@ public partial class Controls : Control
 
 	private void UpdateMouseSettingsUi()
 	{
-		aimSensitivityValue.Text = aimSensitivitySlider.Value.ToString("0.00");
-		aimDeadzoneValue.Text = aimDeadzoneSlider.Value.ToString("0.000");
-		aimPowerCurveValue.Text = aimPowerCurveSlider.Value.ToString("0.0");
-		autoCenterSpeedValue.Text = autoCenterSpeedSlider.Value.ToString("0.0");
+		_aimSensitivityValue.Text = _aimSensitivitySlider.Value.ToString("0.00");
+		_aimDeadzoneValue.Text = _aimDeadzoneSlider.Value.ToString("0.000");
+		_aimPowerCurveValue.Text = _aimPowerCurveSlider.Value.ToString("0.0");
+		_autoCenterSpeedValue.Text = _autoCenterSpeedSlider.Value.ToString("0.0");
 	}
 
 	private void CreateActionList()
@@ -275,18 +279,43 @@ public partial class Controls : Control
 			return;
 		}
 
-		if (@event is InputEventKey || (@event is InputEventMouseButton mouseBtn && mouseBtn.Pressed))
+		if (@event is InputEventKey key)
 		{
-			InputMap.ActionEraseEvents(ActionToRemap);
-			InputMap.ActionAddEvent(ActionToRemap, @event);
-			ConfigFileHandler.Instance.SaveKeybindings(ActionToRemap, @event);
-			UpdateActionList(RemappingButton, @event);
-
-			IsRemapping = false;
-			ActionToRemap = null;
-			RemappingButton = null;
+			// A modifier may be the start of a combination like Shift+W, so on its own it only
+			// binds after it is let go without any other key pressed.
+			if (IsModifier(key.PhysicalKeycode))
+			{
+				if (!key.Pressed)
+					Rebind(new InputEventKey { PhysicalKeycode = key.PhysicalKeycode });
+			}
+			else if (key.Pressed)
+			{
+				Rebind(key);
+			}
 			GetViewport().SetInputAsHandled();
 		}
+		else if (@event is InputEventMouseButton mouseBtn && mouseBtn.Pressed)
+		{
+			Rebind(mouseBtn);
+			GetViewport().SetInputAsHandled();
+		}
+	}
+
+	private static bool IsModifier(Key key)
+	{
+		return key == Key.Shift || key == Key.Ctrl || key == Key.Alt || key == Key.Meta;
+	}
+
+	private void Rebind(InputEvent @event)
+	{
+		InputMap.ActionEraseEvents(ActionToRemap);
+		InputMap.ActionAddEvent(ActionToRemap, @event);
+		ConfigFileHandler.Instance.SaveKeybindings(ActionToRemap, @event);
+		UpdateActionList(RemappingButton, @event);
+
+		IsRemapping = false;
+		ActionToRemap = null;
+		RemappingButton = null;
 	}
 
 	private void UpdateActionList(Button button, InputEvent @event)
@@ -298,7 +327,10 @@ public partial class Controls : Control
 	private static string InputLabel(InputEvent @event)
 	{
 		if (@event is InputEventKey key && key.Keycode == Key.None && key.PhysicalKeycode != Key.None)
-			return OS.GetKeycodeString(DisplayServer.KeyboardGetKeycodeFromPhysical(key.PhysicalKeycode));
+		{
+			Key onLayout = DisplayServer.KeyboardGetKeycodeFromPhysical(key.PhysicalKeycode);
+			return OS.GetKeycodeString((Key)((long)onLayout | (long)key.GetModifiersMask()));
+		}
 		return @event.AsText().TrimSuffix(" (Physical)");
 	}
 

@@ -3,18 +3,19 @@
 [ext_resource type="Script" uid="uid://c1w0c47owcnfl" path="res://Scripts/PlayerShip.cs" id="1_ship"]
 [ext_resource type="Script" uid="uid://iuhcmmfkmh3" path="res://Scripts/GimbalTarget.cs" id="2_gimbal"]
 [ext_resource type="PackedScene" uid="uid://bi1cjxlwgda55" path="res://Scenes/Bengal.tscn" id="3_model"]
-[ext_resource type="PackedScene" uid="uid://c5r7xilp2j2yt" path="res://Scenes/ShakeableCamera.tscn" id="4_camera"]
 [ext_resource type="PackedScene" uid="uid://brlfy145vlmbn" path="res://Scenes/GatlingWeapon.tscn" id="5_gatling"]
 [ext_resource type="PackedScene" uid="uid://d0x8ba3p47i5m" path="res://Scenes/Bullet.tscn" id="6_bullet"]
 [ext_resource type="PackedScene" uid="uid://d3whxnv6xs53i" path="res://Scenes/CockpitReadout.tscn" id="7_readout"]
 [ext_resource type="PackedScene" uid="uid://b31csx7lnt5jb" path="res://Scenes/dustParticles.tscn" id="8_dust"]
 [ext_resource type="PackedScene" uid="uid://cu2tlich0yrj7" path="res://Scenes/CockpitHUD.tscn" id="9_hud"]
-[ext_resource type="Script" uid="uid://bdgluvaq1xpbk" path="res://Scripts/HealthComponent.cs" id="10_health"]
+[ext_resource type="Script" uid="uid://bdgluvaq1xpbk" path="res://Scripts/HullComponent.cs" id="10_health"]
 [ext_resource type="PackedScene" uid="uid://086mbplltvr6" path="res://Scenes/DeathScreen.tscn" id="11_death"]
 [ext_resource type="Script" uid="uid://b6pqt1p3yf8sg" path="res://Scripts/FreeLook.cs" id="12_look"]
 [ext_resource type="PackedScene" uid="uid://yvagcpnbd5be" path="res://Scenes/Light.tscn" id="13_light"]
 [ext_resource type="PackedScene" uid="uid://djwlk8w3lms7i" path="res://Scenes/CockpitBar.tscn" id="14_bar"]
 [ext_resource type="PackedScene" uid="uid://fwtipcqqy2mu" path="res://Scenes/CockpitRadar.tscn" id="15_radar"]
+[ext_resource type="Script" uid="uid://btvww54ly0slq" path="res://Scripts/PowerDistributor.cs" id="16_power"]
+[ext_resource type="Script" uid="uid://c68mbwocvr5dt" path="res://Scripts/PowerDisplay.cs" id="17_power_display"]
 [ext_resource type="Shape3D" path="res://Resources/Collision/BengalHull01.tres" id="20_hull01"]
 [ext_resource type="Shape3D" path="res://Resources/Collision/BengalHull02.tres" id="20_hull02"]
 [ext_resource type="Shape3D" path="res://Resources/Collision/BengalHull03.tres" id="20_hull03"]
@@ -33,6 +34,8 @@
 [ext_resource type="AudioStream" uid="uid://boorcnmmcy4j6" path="res://Imports/Sounds/Engine/273357__profmegavolt__hyperdrive-sound-effect-1_boost.wav" id="24_boost"]
 [ext_resource type="AudioStream" uid="uid://dl22dspn0ik6b" path="res://Imports/Sounds/Engine/273357__profmegavolt__hyperdrive-sound-effect-1_boost_end.wav" id="25_boost_end"]
 [ext_resource type="AudioStream" uid="uid://dno3o855ksmis" path="res://Imports/Sounds/Combat/157609__qubodup__hollow-bang.wav" id="26_struck"]
+[ext_resource type="Script" uid="uid://bl0i15r4t56wh" path="res://Scripts/ShieldComponent.cs" id="40_shield"]
+[ext_resource type="PackedScene" uid="uid://86fhjun2w31g" path="res://Scenes/ShieldBubble.tscn" id="41_bubble"]
 
 [node name="PlayerShip" type="CharacterBody3D" unique_id=1409995575 groups=["Player"]]
 script = ExtResource("1_ship")
@@ -104,10 +107,11 @@ shape = ExtResource("20_hull11")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.8555, 1.129)
 shape = ExtResource("20_hull12")
 
-[node name="ShakeableCamera" parent="." unique_id=855144544 instance=ExtResource("4_camera")]
+[node name="CockpitCamera" type="Camera3D" parent="." unique_id=855144544]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0297352, -3.4500873)
 doppler_tracking = 2
 fov = 70.0
+far = 6000.0
 script = ExtResource("12_look")
 
 [node name="ExternalCamera" type="Camera3D" parent="." unique_id=108360506]
@@ -130,33 +134,71 @@ BulletScene = ExtResource("6_bullet")
 HasGimbal = true
 
 [node name="TargetHealthBar" parent="." unique_id=812360798 instance=ExtResource("14_bar")]
-transform = Transform3D(0.16891447, -0.03458704, 0.058273617, 0.011828488, 0.16915481, 0.06611171, -0.066724755, -0.05757093, 0.15924013, -0.52453154, -0.41489536, -4.5402694)
-Title = ""
+transform = Transform3D(0.16891447, -0.03458704, 0.058273617, 0.011828488, 0.16915481, 0.06611171, -0.066724755, -0.05757093, 0.15924013, -0.52245635, -0.42504466, -4.536815)
+Title = "HEALTH"
+TitleDrop = 0.12
+BarWidth = 1.75
+
+[node name="TargetShieldBar" parent="." unique_id=1276369669 instance=ExtResource("14_bar")]
+transform = Transform3D(0.16891447, -0.03458704, 0.058273617, 0.011828488, 0.16915481, 0.06611171, -0.066724755, -0.05757093, 0.15924013, -0.5380205, -0.348925, -4.562722)
+Title = "SHIELDS"
+TitleDrop = 0.12
+BarWidth = 1.75
 
 [node name="SpeedBar" parent="." unique_id=699686121 instance=ExtResource("14_bar")]
-transform = Transform3D(0.16743131, 0.035824552, -0.061705172, -0.01182848, 0.16915499, 0.0661117, 0.07036364, -0.05680921, 0.15794204, 0.5916213, -0.3173242, -4.5546293)
+transform = Transform3D(0.16891447, 0.03458704, -0.058273617, -0.011828488, 0.16915481, 0.06611171, 0.066724755, -0.05757093, 0.15924013, 0.55358464, -0.27280533, -4.588629)
 Title = "SPEED"
-TitleAlignment = 0
+TitleAlignment = 2
+TitleShift = -0.745
+TitleDrop = 0.12
+BarWidth = 1.75
 
 [node name="HealthBar" parent="." unique_id=233706102 instance=ExtResource("14_bar")]
-transform = Transform3D(0.1677242, 0.03558656, -0.06104384, -0.011828485, 0.16915499, 0.06611169, 0.06966253, -0.056958597, 0.1581988, 0.5741229, -0.4109107, -4.5250945)
+transform = Transform3D(0.16891447, 0.03458704, -0.058273617, -0.011828488, 0.16915481, 0.06611171, 0.066724755, -0.05757093, 0.15924013, 0.52245635, -0.42504466, -4.536815)
 Title = "HEALTH"
+TitleDrop = 0.12
+BarWidth = 1.75
 
 [node name="AmmoReadout" parent="." unique_id=1682387511 instance=ExtResource("7_readout")]
-transform = Transform3D(0.21881416, -0.022798458, -0.0007417759, 0.022212673, 0.21133961, 0.056940157, -0.0051880954, -0.056708205, 0.21250227, -0.43502, -0.153385, -4.7694626)
+transform = Transform3D(0.185992, -0.019379, -0.000631, 0.018881, 0.179639, 0.048399, -0.00441, -0.048202, 0.180627, -0.51757, -0.18014398, -4.7603354)
 Title = "GATLING"
 
 [node name="MissilesReadout" parent="." unique_id=1907237836 instance=ExtResource("7_readout")]
-transform = Transform3D(0.21881416, 0.022798458, 0.0007417759, -0.022212673, 0.21133961, 0.056940157, 0.0051880954, -0.056708205, 0.21250227, 0.43502, -0.153385, -4.770082)
+transform = Transform3D(0.185992, -0.019379, -0.000631, 0.018881, 0.179639, 0.048399, -0.00441, -0.048202, 0.180627, -0.35965362, -0.1659703, -4.765438)
 Title = "MISSILES"
 
 [node name="TargetNameReadout" parent="." unique_id=1398205836 instance=ExtResource("7_readout")]
-transform = Transform3D(0.16947965, -0.031589836, 0.05833437, 0.008819855, 0.16934912, 0.06608495, -0.065749995, -0.058711, 0.159229, -0.6402521, -0.31437546, -4.5299525)
+transform = Transform3D(0.16947965, -0.031589836, 0.05833437, 0.008819855, 0.16934912, 0.06608495, -0.065749995, -0.058711, 0.159229, -0.6402521, -0.29700878, -4.5449767)
 Title = "TARGET"
 
 [node name="TargetDistReadout" parent="." unique_id=81112735 instance=ExtResource("7_readout")]
-transform = Transform3D(0.16949235, -0.031633817, 0.058273632, 0.008874521, 0.1693355, 0.06611173, -0.06570982, -0.05872667, 0.15924017, -0.4498552, -0.30379966, -4.610488)
+transform = Transform3D(0.16949235, -0.031633817, 0.058273632, 0.008874521, 0.1693355, 0.06611173, -0.06570982, -0.05872667, 0.15924017, -0.4498552, -0.28993922, -4.6197376)
 Title = "DISTANCE"
+
+[node name="BoundsReadout" parent="." unique_id=1974865094 instance=ExtResource("7_readout")]
+transform = Transform3D(0.09093592, 0, -0.041601185, 0, 0.1, 0, 0.041601185, 0, 0.09093592, 0.386, 0.20022893, -3.9697926)
+Title = "OUT OF BOUNDS"
+
+[node name="ShieldComponent" type="Node" parent="." unique_id=206636976]
+script = ExtResource("40_shield")
+MaxShield = 100.0
+RegenDelay = 5.0
+
+[node name="PowerDistributor" type="Node" parent="." unique_id=2074851506]
+script = ExtResource("16_power")
+
+[node name="ShieldBubble" parent="." unique_id=942786581 instance=ExtResource("41_bubble")]
+transform = Transform3D(7.4, 0, 0, 0, 3.5, 0, 0, 0, 10.8, 0, 0, 0.8)
+
+[node name="ShieldBar" parent="." unique_id=415423097 instance=ExtResource("14_bar")]
+transform = Transform3D(0.16891447, 0.03458704, -0.058273617, -0.011828488, 0.16915481, 0.06611171, 0.066724755, -0.05757093, 0.15924013, 0.5380205, -0.348925, -4.562722)
+Title = "SHIELDS"
+TitleDrop = 0.12
+BarWidth = 1.75
+
+[node name="PowerDisplay" type="Node3D" parent="." unique_id=743826443]
+transform = Transform3D(0.14297938, 0.01702357, 0.0010516309, -0.016714925, 0.13808712, 0.037258316, 0.003396001, -0.037118003, 0.139092, 0.43056685, -0.17965202, -4.75972)
+script = ExtResource("17_power_display")
 
 [node name="Radar" parent="." unique_id=1121817329 instance=ExtResource("15_radar")]
 transform = Transform3D(1, 0, 0, 0, 0.941129, 0.338046, 0, -0.338046, 0.941129, 0, -0.42, -4.615)
@@ -172,13 +214,13 @@ volume_db = 6.7
 max_polyphony = 4
 bus = &"SFX"
 
-[node name="StruckSound" type="AudioStreamPlayer" parent="."]
+[node name="StruckSound" type="AudioStreamPlayer" parent="." unique_id=1664582906]
 stream = ExtResource("26_struck")
 volume_db = -2.2
 max_polyphony = 3
 bus = &"SFX"
 
-[node name="RamSound" type="AudioStreamPlayer" parent="."]
+[node name="RamSound" type="AudioStreamPlayer" parent="." unique_id=1840261947]
 stream = ExtResource("26_struck")
 volume_db = 4.0
 bus = &"SFX"
@@ -201,31 +243,31 @@ stream = ExtResource("25_boost_end")
 volume_db = -6.3
 bus = &"SFX"
 
-[node name="RemoteEngineSound" type="AudioStreamPlayer3D" parent="."]
+[node name="RemoteEngineSound" type="AudioStreamPlayer3D" parent="." unique_id=2100783661]
 stream = ExtResource("22_engine")
 unit_size = 30.0
 max_db = 6.0
 max_distance = 1500.0
-doppler_tracking = 2
 bus = &"SFX"
+doppler_tracking = 2
 
-[node name="RemoteBoostSound" type="AudioStreamPlayer3D" parent="."]
+[node name="RemoteBoostSound" type="AudioStreamPlayer3D" parent="." unique_id=122342894]
 stream = ExtResource("24_boost")
 volume_db = -8.0
 unit_size = 40.0
 max_distance = 2000.0
-doppler_tracking = 2
 bus = &"SFX"
+doppler_tracking = 2
 
-[node name="RemoteBoostEndSound" type="AudioStreamPlayer3D" parent="."]
+[node name="RemoteBoostEndSound" type="AudioStreamPlayer3D" parent="." unique_id=2074111236]
 stream = ExtResource("25_boost_end")
 volume_db = -6.3
 unit_size = 40.0
 max_distance = 2000.0
-doppler_tracking = 2
 bus = &"SFX"
+doppler_tracking = 2
 
-[node name="HealthComponent" type="Node" parent="." unique_id=1650153027]
+[node name="HullComponent" type="Node" parent="." unique_id=1650153027]
 script = ExtResource("10_health")
 MaxHealth = 200.0
 

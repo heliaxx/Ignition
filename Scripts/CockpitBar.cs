@@ -7,6 +7,10 @@ public partial class CockpitBar : Node3D
 {
 	private string _title = "";
 	private HorizontalAlignment _titleAlignment = HorizontalAlignment.Center;
+	private float _titleDrop = 0f;
+	private float _titleShift = 0f;
+	private float _barWidth = 1.25f;
+	private const float TextOverhang = 0.15f;
 
 	[Export]
 	public string Title
@@ -31,18 +35,43 @@ public partial class CockpitBar : Node3D
 			var track = GetNodeOrNull<MeshInstance3D>("Track");
 			if (label == null || track == null) return;
 
-			float halfWidth = ((QuadMesh)track.Mesh).Size.X / 2f;
 			label.HorizontalAlignment = value;
-			label.Position = new Vector3(value switch
-			{
-				HorizontalAlignment.Left => -halfWidth,
-				HorizontalAlignment.Right => halfWidth,
-				_ => 0f,
-			}, label.Position.Y, label.Position.Z);
+			float titleX = 0f;
+			if (value == HorizontalAlignment.Left) titleX = -_barWidth / 2f - TextOverhang;
+			else if (value == HorizontalAlignment.Right) titleX = _barWidth / 2f + TextOverhang;
+			label.Position = new Vector3(titleX + _titleShift, label.Position.Y, label.Position.Z);
 		}
 	}
 
-	// A reading beside the bar, for what the bar alone cannot say; empty shows nothing.
+	// Moves the caption along the bar from where its alignment puts it, e.g. to hold a caption's
+	// end still beside a reading.
+	[Export]
+	public float TitleShift
+	{
+		get => _titleShift;
+		set
+		{
+			_titleShift = value;
+			TitleAlignment = _titleAlignment;
+		}
+	}
+
+	// How far the caption sits below its usual place, for a panel short on room.
+	[Export]
+	public float TitleDrop
+	{
+		get => _titleDrop;
+		set
+		{
+			_titleDrop = value;
+			if (GetNodeOrNull<Label3D>("Title") is Label3D label)
+				label.Position = new Vector3(label.Position.X, -value, label.Position.Z);
+			PlaceValue();
+		}
+	}
+
+	// A reading on the caption's line, held to the bar's right end so a changing number grows
+	// to the left. The bar is hidden when there is no reading, and the caption moves to the bar's center.
 	public string ValueText
 	{
 		set
@@ -52,12 +81,50 @@ public partial class CockpitBar : Node3D
 		}
 	}
 
+	// How long the bar is, in the instrument's own units, so each can be fitted to its screen.
+	[Export]
+	public float BarWidth
+	{
+		get => _barWidth;
+		set
+		{
+			_barWidth = value;
+			if (GetNodeOrNull<MeshInstance3D>("Track") is MeshInstance3D track)
+				track.Scale = new Vector3(value / ((QuadMesh)track.Mesh).Size.X, 1f, 1f);
+			TitleAlignment = _titleAlignment;
+			PlaceValue();
+		}
+	}
+
+	private void PlaceValue()
+	{
+		if (GetNodeOrNull<Label3D>("Value") is Label3D label)
+			label.Position = new Vector3(_barWidth / 2f + TextOverhang, -_titleDrop, label.Position.Z);
+	}
+
 	public override void _Ready()
 	{
 		// The scene's own root gets Title before its labels exist.
 		Title = _title;
-		TitleAlignment = _titleAlignment;
+		BarWidth = _barWidth;
+		TitleDrop = _titleDrop;
 		SetFraction(null);
+	}
+
+	// Colours this bar only: the materials are shared by every cockpit bar.
+	public void SetBarColor(Color color)
+	{
+		Tint(GetNode<MeshInstance3D>("Track"), color);
+		Tint(GetNode<MeshInstance3D>("Fill"), color);
+	}
+
+	private static void Tint(MeshInstance3D part, Color color)
+	{
+		var material = (StandardMaterial3D)part.Mesh.SurfaceGetMaterial(0).Duplicate();
+		// The track is see-through and the fill solid - each keeps its own transparency.
+		color.A = material.AlbedoColor.A;
+		material.AlbedoColor = color;
+		part.SetSurfaceOverrideMaterial(0, material);
 	}
 
 	// From 0 (empty) to 1 (full), or null for no reading.
@@ -74,9 +141,9 @@ public partial class CockpitBar : Node3D
 		fill.Visible = share > 0f;
 
 		// Shrunk from the right, so the bar drains towards its left end.
-		float width = ((QuadMesh)fill.Mesh).Size.X;
-		fill.Scale = new Vector3(Mathf.Max(share, 0.001f), 1f, 1f);
-		fill.Position = new Vector3(-(1f - share) * width / 2f, track.Position.Y, fill.Position.Z);
+		float meshWidth = ((QuadMesh)fill.Mesh).Size.X;
+		fill.Scale = new Vector3(Mathf.Max(share, 0.001f) * _barWidth / meshWidth, 1f, 1f);
+		fill.Position = new Vector3(-(1f - share) * _barWidth / 2f, track.Position.Y, fill.Position.Z);
 	}
 
 	// A tick across the bar at a set point, from 0 (left end) to 1 (right end), or null for none.
@@ -89,8 +156,7 @@ public partial class CockpitBar : Node3D
 		marker.Visible = fraction.HasValue;
 		if (!fraction.HasValue) return;
 
-		float width = ((QuadMesh)track.Mesh).Size.X;
 		float share = Mathf.Clamp(fraction.Value, 0f, 1f);
-		marker.Position = new Vector3((share - 0.5f) * width, track.Position.Y, marker.Position.Z);
+		marker.Position = new Vector3((share - 0.5f) * _barWidth, track.Position.Y, marker.Position.Z);
 	}
 }

@@ -28,12 +28,16 @@ public class SteamPeerFactory : IPeerFactory
 	public string IdentityOf(MultiplayerPeer peer, int peerId) =>
 		peer.Call("get_steam_id_for_peer_id", peerId).AsInt64().ToString();
 
-	public IPeerFactory MovedTo(string hostIdentity) =>
-		ulong.TryParse(hostIdentity, out ulong id) ? new SteamPeerFactory(_lobbyId, id) : null;
+	public IPeerFactory MovedTo(string hostIdentity)
+	{
+		if (ulong.TryParse(hostIdentity, out ulong id)) return new SteamPeerFactory(_lobbyId, id);
+		return null;
+	}
 
 	private MultiplayerPeer Open(string method, params Variant[] args)
 	{
-		if (ClassDB.Instantiate("SteamMultiplayerPeer").As<GodotObject>() is not MultiplayerPeer peer)
+		using Variant created = ClassDB.Instantiate("SteamMultiplayerPeer");
+		if (created.As<GodotObject>() is not MultiplayerPeer peer)
 		{
 			GD.PrintErr("SteamPeerFactory: SteamMultiplayerPeer is missing; is the GodotSteam addon installed?");
 			return null;
@@ -43,6 +47,7 @@ public class SteamPeerFactory : IPeerFactory
 		if (error == Error.Ok) return peer;
 
 		GD.PrintErr($"SteamPeerFactory: {method} for lobby {_lobbyId} failed with {error}");
+		peer.Dispose();
 		return null;
 	}
 }

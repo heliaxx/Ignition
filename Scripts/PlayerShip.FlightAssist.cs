@@ -7,9 +7,9 @@ public partial class PlayerShip
 	[Export] public bool FlightAssistOnSpawn = false;
 	// Share of each axis' angular acceleration the assist may spend holding the commanded rate.
 	[Export] public float AssistRotationAuthority = 1.0f;
-	// Share of the thrusters the assist spends following the pilot; Elite measures about 0.75.
+	// Share of the thrusters the assist spends following the pilot.
 	[Export] public float AssistThrustRatio = 0.75f;
-	// How much harder than full thrust the assist sheds velocity the pilot never asked for; Elite: ~3x.
+	// How much harder than full thrust the assist sheds velocity the pilot never asked for..
 	[Export] public float UnintendedBrakeMultiplier = 3.0f;
 	// How far the throttle lever travels per second in throttle mode while W or S is held.
 	[Export] public float ThrottleLeverRate = 0.75f;
@@ -19,7 +19,6 @@ public partial class PlayerShip
 	private bool _togglePartial = false;
 	private bool _throttleMode = false;
 	private float _throttleLever = 0.0f;
-	private string _speedBarTitle = "";
 
 	// Local velocity the pilot built up under assist. The rest — left over from a turn, from
 	// pushing against the motion, or from flying unassisted — is unintended.
@@ -78,7 +77,7 @@ public partial class PlayerShip
 	{
 		if (_input.Partial)
 		{
-			Velocity += thrust * delta;
+			Velocity += _thrust * delta;
 			_intendedVelocity = Vector3.Zero;
 		}
 		else
@@ -108,10 +107,10 @@ public partial class PlayerShip
 			-_input.Roll * _currentMaxRollSpeed);
 
 		float authority = AssistRotationAuthority * delta;
-		angularVelocity = new Vector3(
-			Mathf.MoveToward(angularVelocity.X, rateTarget.X, _currentPitchAcceleration * authority),
-			Mathf.MoveToward(angularVelocity.Y, rateTarget.Y, _currentYawAcceleration * authority),
-			Mathf.MoveToward(angularVelocity.Z, rateTarget.Z, _currentRollAcceleration * authority));
+		_angularVelocity = new Vector3(
+			Mathf.MoveToward(_angularVelocity.X, rateTarget.X, _currentPitchAcceleration * authority),
+			Mathf.MoveToward(_angularVelocity.Y, rateTarget.Y, _currentYawAcceleration * authority),
+			Mathf.MoveToward(_angularVelocity.Z, rateTarget.Z, _currentRollAcceleration * authority));
 	}
 
 	// Local axes: +X right, +Y up, -Z forward. Boost forces full ahead, as without assist.
@@ -182,13 +181,6 @@ public partial class PlayerShip
 	private void UpdateFlightAssistHud()
 	{
 		if (_speedBar == null) return;
-
-		string title = _flightAssist ? "SPEED - FA ON" : "SPEED - FA OFF";
-		if (title != _speedBarTitle)
-		{
-			_speedBarTitle = title;
-			_speedBar.Title = title;
-		}
 
 		// The lever only means something in throttle mode, with the full assist holding it.
 		_speedBar.SetMarker(_flightAssist && _throttleMode ? Mathf.Abs(_throttleLever) : null);

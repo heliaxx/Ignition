@@ -22,13 +22,13 @@ public static class Ramming
 			DamageManager.Instance.ReportRam(rammer, other, damage);
 		else
 			// Self-inflicted, so whoever last hit the ship keeps the kill rather than the rock.
-			DamageManager.Instance.Report(rammer, damage, null, rammer);
+			DamageManager.Instance.Report(rammer, damage, null, rammer, DamageType.Collision);
 	}
 
-	private static Vector3 VelocityOf(Node body) => body switch
+	private static Vector3 VelocityOf(Node body)
 	{
-		CharacterBody3D character => character.Velocity,
-		RigidBody3D rigid => rigid.LinearVelocity,
-		_ => Vector3.Zero,
-	};
+		if (body is CharacterBody3D character) return character.Velocity;
+		if (body is RigidBody3D rigid) return rigid.LinearVelocity;
+		return Vector3.Zero;
+	}
 }

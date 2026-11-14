@@ -30,6 +30,8 @@ public partial class FlightModelMissile : RigidBody3D
 	[Export] public float AngularAgility = Mathf.Pi; // turning torque (angular acceleration, rad/s^2)
 	[Export] public bool ExplodeOnFuelLoss = false;
 	[Export] public float Damage = 60.0f; // dealt to an IDamageable on impact
+	// extreme damage against asteroids so they're always one-shot.
+	private const float AsteroidDamage = 1000.0f;
 	[Export] public float ArmingTime = 0.2f; // ignore impacts for this duration after launch (seconds)
 	[Export] public float ProximityRadius = 10.0f; // detonate when within this distance of the target (0 = contact only)
 	[Export] public float Lifetime = 15.0f; // seconds before the missile despawns if it never hits anything
@@ -489,7 +491,10 @@ public partial class FlightModelMissile : RigidBody3D
 		// CollisionShape3D to know which asteroid was struck (see AsteroidBody); they are not
 		// replicated, so the manager keeps that on the local path.
 		if (collider is IDamageable && collider is Node3D target)
-			DamageManager.Instance.Report(target, Damage, hitShape, Source);
+		{
+			float damage = target is AsteroidBody ? AsteroidDamage : Damage;
+			DamageManager.Instance.Report(target, damage, hitShape, Source, DamageType.Explosive);
+		}
 
 		GetNode<AudioStreamPlayer3D>("explosion").Play();
 		GetNode<GpuParticles3D>("impact").Emitting = true;

@@ -143,7 +143,8 @@ public partial class EosManager : Node
 			Godot.Collections.Dictionary lobby = entry.AsGodotDictionary();
 			Godot.Collections.Dictionary data = lobby["data"].AsGodotDictionary();
 			var info = LobbyInfo.FromData(key => data.ContainsKey(key) ? data[key].AsString() : null);
-			if (info is { InviteOnly: false }) _lobbies.Add(new Lobby(lobby["id"].AsString(), info));
+			if (info != null && !info.InviteOnly)
+				_lobbies.Add(new Lobby(lobby["id"].AsString(), info));
 		}
 
 		EmitSignal(SignalName.LobbiesFound);

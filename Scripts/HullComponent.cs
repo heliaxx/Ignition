@@ -1,7 +1,7 @@
 using Godot;
 using System;
 
-public partial class HealthComponent : Node
+public partial class HullComponent : Node
 {
     [Export] public float MaxHealth { get; set; } = 100.0f;
     public float CurrentHealth { get; private set; }

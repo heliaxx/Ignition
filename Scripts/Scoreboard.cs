@@ -104,9 +104,11 @@ public partial class Scoreboard : CanvasLayer
 			return;
 		}
 
-		ShowFinal(winnerId == LocalId ? "VICTORY"
-			: winnerId == Participants.None ? "MATCH OVER"
-			: $"{Participants.NameOf(winnerId).ToUpperInvariant()} WINS", Gold);
+		string title;
+		if (winnerId == LocalId) title = "VICTORY";
+		else if (winnerId == Participants.None) title = "MATCH OVER";
+		else title = $"{Participants.NameOf(winnerId).ToUpperInvariant()} WINS";
+		ShowFinal(title, Gold);
 	}
 
 	// The host is gone: a running match ends with the reason as its title, a finished one keeps
@@ -190,16 +192,29 @@ public partial class Scoreboard : CanvasLayer
 		}
 
 		table.AddChild(new ColorRect { Color = color, CustomMinimumSize = new Vector2(0, 2) });
-		table.AddChild(Row(Columns.Select(c => c.Title).Prepend("NAME"), ColumnFontSize, color with { A = 0.65f }, null));
+		var headings = new List<string> { "NAME" };
+		foreach (var column in Columns)
+			headings.Add(column.Title);
+		table.AddChild(Row(headings, ColumnFontSize, WithAlpha(color, 0.65f), null));
 
 		foreach ((int id, MatchStats.Entry entry) in entries)
 		{
 			string name = entry.Name.ToUpperInvariant() + (entry.Left ? "  (LEFT)" : "");
-			var cells = new[] { name, entry.Score.ToString(), entry.Kills.ToString(), entry.Assists.ToString(), entry.Deaths.ToString() };
-			Color text = entry.Left ? color with { A = 0.5f } : color;
-			table.AddChild(Row(cells, RowFontSize, text, color with { A = id == me ? OwnRowShade : RowShade }));
+			string[] cells =
+			{
+				name, entry.Score.ToString(), entry.Kills.ToString(), entry.Assists.ToString(), entry.Deaths.ToString(),
+			};
+			Color text = entry.Left ? WithAlpha(color, 0.5f) : color;
+			float shade = id == me ? OwnRowShade : RowShade;
+			table.AddChild(Row(cells, RowFontSize, text, WithAlpha(color, shade)));
 		}
 		return table;
+	}
+
+	private static Color WithAlpha(Color color, float alpha)
+	{
+		color.A = alpha;
+		return color;
 	}
 
 	// The name takes what is left; every number sits right-aligned in its column.

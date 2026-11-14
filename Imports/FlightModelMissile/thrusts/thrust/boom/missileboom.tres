@@ -3,6 +3,6 @@
 [ext_resource type="AudioStream" uid="uid://dopshp4d2ht4x" path="res://Imports/FlightModelMissile/thrusts/thrust/boom/big payment boom.ogg" id="1_akmpc"]
 
 [resource]
-random_pitch = 1.4724
+random_pitch = 1.122462
 streams_count = 1
 stream_0/stream = ExtResource("1_akmpc")

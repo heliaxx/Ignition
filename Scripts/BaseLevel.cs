@@ -22,6 +22,12 @@ public partial class BaseLevel : Node3D
 	// Where the level's own origin is now. Origin shifts move it along with the rest of the world.
 	public Vector3 MapCenter { get; private set; } = Vector3.Zero;
 
+	// A sphere around MapCenter that ships must stay within; 0 leaves the level unbounded.
+	[Export] public float BoundsRadius = 0f;
+
+	public bool IsOutOfBounds(Vector3 point) =>
+		BoundsRadius > 0f && point.DistanceSquaredTo(MapCenter) > BoundsRadius * BoundsRadius;
+
 	// Id for the ship this machine flies. None lets Participants assign from its local
 	// counter, which is right offline; a networked level overrides it with the peer id so
 	// both machines name the same ship the same way.
@@ -146,7 +152,10 @@ public partial class BaseLevel : Node3D
 		var worldEnv = GetNode<WorldEnvironment>("WorldEnvironment");
 		var light = GetNode<DirectionalLight3D>("DirectionalLight3D");
 
-		if (worldEnv?.Environment?.Sky?.SkyMaterial is ShaderMaterial skyMat)
+		Godot.Environment environment = worldEnv.Environment;
+		if (environment == null || environment.Sky == null) return;
+
+		if (environment.Sky.SkyMaterial is ShaderMaterial skyMat)
 		{
 			var sunPos = (Vector3)skyMat.GetShaderParameter("star_pos");
 			var sunDir = sunPos.Normalized();
@@ -158,7 +167,7 @@ public partial class BaseLevel : Node3D
 	{
 		if (PlayerShip != null)
 		{
-			var health = PlayerShip.GetNode<HealthComponent>("HealthComponent");
+			var health = PlayerShip.GetNode<HullComponent>("HullComponent");
 			health.Died += () => onDied();
 		}
 	}

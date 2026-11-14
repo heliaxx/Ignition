@@ -9,9 +9,9 @@ public partial class Menu : Control
 	[Export] private Button multiplayerButton;
 	[Export] private Button exitButton;
 
-	private AudioStreamPlayer hoverSound;
-	private AudioStreamPlayer clickSound;
-	private MenuStack menuStack;
+	private AudioStreamPlayer _hoverSound;
+	private AudioStreamPlayer _clickSound;
+	private MenuStack _menuStack;
 
 	public override void _Ready()
 	{
@@ -27,25 +27,25 @@ public partial class Menu : Control
 		pveChallengesButton ??= FindChild("PveChallengesButton") as Button;
 		multiplayerButton ??= FindChild("MultiplayerButton") as Button;
 
-		hoverSound = new AudioStreamPlayer();
-		clickSound = new AudioStreamPlayer();
-		hoverSound.Bus = "SFX";
-		clickSound.Bus = "SFX";
+		_hoverSound = new AudioStreamPlayer();
+		_clickSound = new AudioStreamPlayer();
+		_hoverSound.Bus = "SFX";
+		_clickSound.Bus = "SFX";
 
-		AddChild(hoverSound);
-		AddChild(clickSound);
+		AddChild(_hoverSound);
+		AddChild(_clickSound);
 
-		hoverSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/hover_menu_sound.mp3");
-		clickSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/click_sound_menu2.mp3");
+		_hoverSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/hover_menu_sound.mp3");
+		_clickSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/click_sound_menu2.mp3");
 
 		var musicManager = GetNode<MusicManager>("/root/MusicManager");
 		var music = GD.Load<AudioStream>("res://Imports/Sounds/supernova_loop.mp3");
 		if (!musicManager.IsPlaying())
 			musicManager.PlayMusic(music);
 
-		menuStack = new MenuStack { Name = "MenuStack" };
-		AddChild(menuStack);
-		menuStack.CoveredChanged += FadeMenu;
+		_menuStack = new MenuStack { Name = "MenuStack" };
+		AddChild(_menuStack);
+		_menuStack.CoveredChanged += FadeMenu;
 
 		pveChallengesButton.Pressed += OnPveChallengesPressed;
 		multiplayerButton.Pressed += OnMultiplayerPressed;
@@ -64,12 +64,12 @@ public partial class Menu : Control
 
 	private void OnPveChallengesPressed()
 	{
-		menuStack.Push(GD.Load<PackedScene>("res://Scenes/PveChallenges.tscn"));
+		_menuStack.Push(GD.Load<PackedScene>("res://Scenes/PveChallenges.tscn"));
 	}
 
 	private void OnMultiplayerPressed()
 	{
-		menuStack.Push(GD.Load<PackedScene>("res://Scenes/MultiplayerPanel.tscn"));
+		_menuStack.Push(GD.Load<PackedScene>("res://Scenes/MultiplayerPanel.tscn"));
 	}
 
 	private void OnExitButtonPressed()
@@ -86,7 +86,7 @@ public partial class Menu : Control
 
 	private void OnButtonHovered()
 	{
-		clickSound.Play();
+		_clickSound.Play();
 	}
 
 	// The menu's own text would otherwise show through the blur behind an open panel.
@@ -94,6 +94,6 @@ public partial class Menu : Control
 	{
 		Tween tween = CreateTween().SetParallel(true);
 		foreach (Control part in new[] { pveChallengesButton.GetParent<Control>(), (Control)FindChild("Label") })
-			tween.TweenProperty(part, "modulate:a", covered ? 0.0f : 1.0f, menuStack.FadeTime);
+			tween.TweenProperty(part, "modulate:a", covered ? 0.0f : 1.0f, _menuStack.FadeTime);
 	}
 }

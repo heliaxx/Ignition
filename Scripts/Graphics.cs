@@ -226,16 +226,6 @@ public partial class Graphics : Control
 		string msaa = videoSettings.ContainsKey("msaa") ? videoSettings["msaa"].ToString() : "4x";
 		msaaDropdown.Selected = msaa switch { "2x" => 1, "4x" => 2, "8x" => 3, _ => 0 };
 
-		string res = videoSettings.ContainsKey("resolution") ? videoSettings["resolution"].ToString() : "1920x1080";
-		resolutionDropdown.Selected = res switch
-		{
-			"854x480"   => 0,
-			"1280x720"  => 1,
-			"2560x1440" => 3,
-			"3840x2160" => 4,
-			_           => 2
-		};
-
 		int scale = videoSettings.ContainsKey("render_scale") ? (int)videoSettings["render_scale"] : 100;
 		int scaleIndex = Array.IndexOf(_renderScaleOptions, scale);
 		renderScaleDropdown.Selected = scaleIndex >= 0 ? scaleIndex : 0;
@@ -286,7 +276,31 @@ public partial class Graphics : Control
 	// The window resolution only takes effect in windowed mode.
 	private void UpdateResolutionEnabled()
 	{
-		resolutionDropdown.Disabled = modeDropdown.Selected != 0;
+		bool windowed = modeDropdown.Selected == 0;
+		resolutionDropdown.Disabled = !windowed;
+		if (windowed)
+		{
+			SelectSavedResolution();
+			return;
+		}
+
+		Vector2I screen = DisplayServer.ScreenGetSize(DisplayServer.WindowGetCurrentScreen());
+		resolutionDropdown.Selected = -1;
+		resolutionDropdown.Text = $"{screen.X}x{screen.Y}";
+	}
+
+	private void SelectSavedResolution()
+	{
+		var videoSettings = _configHandler.LoadVideoSettings();
+		string res = videoSettings.ContainsKey("resolution") ? videoSettings["resolution"].ToString() : "1920x1080";
+		resolutionDropdown.Selected = res switch
+		{
+			"854x480"   => 0,
+			"1280x720"  => 1,
+			"2560x1440" => 3,
+			"3840x2160" => 4,
+			_           => 2
+		};
 	}
 
 	private void UpdateFxaaEnabled()

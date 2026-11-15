@@ -7,16 +7,16 @@ using Godot;
 public partial class PowerDisplay : Node3D
 {
 	private static readonly Color StepColor = new Color(0.894118f, 0.717647f, 0.337255f);
-	private static readonly Color ChargeColor = new Color(1.0f, 0.96f, 0.85f);
+	private static readonly Color ChargeColor = new Color(0.894118f, 0.717647f, 0.337255f);
 	private const float TrackAlpha = 0.25f;
 	private const int StepsPerColumn = 4; // one per pip
-	private const float StepWidth = 0.32f;
+	private const float ColumnWidth = 0.32f;
 	private const float StepHeight = 0.11f;
 	private const float StepGap = 0.04f;
 	private const float ColumnBottom = -0.3f;
 	private const float ColumnSpacing = 0.6f;
 	private const float ChargeWidth = 0.05f;
-	private const float ChargeOffset = 0.24f; // from the column's centre
+	private const float ChargeGap = 0.04f; // between a column's steps and its charge bar
 	private const float ColumnHeight = StepsPerColumn * StepHeight + (StepsPerColumn - 1) * StepGap;
 	private static readonly string[] Captions = { "SYS", "ENG", "WEP" };
 
@@ -30,8 +30,8 @@ public partial class PowerDisplay : Node3D
 		for (int column = 0; column < 3; column++)
 			BuildColumn(column, font);
 
-		_engineCharge = BuildChargeBar(ColumnX((int)PowerSystem.Engines) + ChargeOffset);
-		_weaponCharge = BuildChargeBar(ColumnX((int)PowerSystem.Weapons) + ChargeOffset);
+		_engineCharge = BuildChargeBar(ChargeX((int)PowerSystem.Engines));
+		_weaponCharge = BuildChargeBar(ChargeX((int)PowerSystem.Weapons));
 
 		// Balanced and charged, so the editor shows what the pilot first sees.
 		for (int column = 0; column < 3; column++)
@@ -51,17 +51,33 @@ public partial class PowerDisplay : Node3D
 
 	private static float ColumnX(int column) => (column - 1) * ColumnSpacing;
 
+	// Which edge of its column a capacitor's charge bar takes, -1 left or 1 right: the inner
+	// ones, so engines and weapons keep theirs side by side. Systems doesn't have any.
+	private static int ChargeSide(int column)
+	{
+		if (column == (int)PowerSystem.Engines) return 1;
+		if (column == (int)PowerSystem.Weapons) return -1;
+		return 0;
+	}
+
+	private static float ChargeX(int column) =>
+		ColumnX(column) + ChargeSide(column) * (ColumnWidth - ChargeWidth) / 2.0f;
+
 	private static float StepBottom(int step) => ColumnBottom + step * (StepHeight + StepGap);
 
 	private void BuildColumn(int column, Font font)
 	{
 		float x = ColumnX(column);
-		Vector2 size = new Vector2(StepWidth, StepHeight);
+		// A charge bar takes its room from the steps, so every column is equally wide.
+		int side = ChargeSide(column);
+		float chargeRoom = Mathf.Abs(side) * (ChargeWidth + ChargeGap);
+		float stepsX = x - side * chargeRoom / 2.0f;
+		Vector2 size = new Vector2(ColumnWidth - chargeRoom, StepHeight);
 		for (int step = 0; step < StepsPerColumn; step++)
 		{
 			float middle = StepBottom(step) + StepHeight / 2.0f;
-			AddQuad(new Vector3(x, middle, 0.0f), size, WithAlpha(StepColor, TrackAlpha));
-			_steps[column, step] = AddQuad(new Vector3(x, middle, 0.002f), size, StepColor);
+			AddQuad(new Vector3(stepsX, middle, 0.0f), size, WithAlpha(StepColor, TrackAlpha));
+			_steps[column, step] = AddQuad(new Vector3(stepsX, middle, 0.002f), size, StepColor);
 		}
 
 		var caption = new Label3D

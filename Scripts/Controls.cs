@@ -52,16 +52,16 @@ public partial class Controls : Control
 		{ "stop", "Precise stop" },
 		{ "flight_assist", "Flight assist toggle" },
 		{ "relative_mouse", "Relative mouse on/off" },
-		{ "light", "Light" },
-		{ "camera_switch", "Switch camera" },
 		{ "target_cycle", "Select target ahead" },
 		{ "target_cycle_all", "Cycle targets" },
-		{ "free_look", "Look around" },
 		{ "power_fill_systems", "Systems power" },
 		{ "power_fill_engines", "Engines power" },
 		{ "power_fill_weapons", "Weapons power" },
 		{ "power_balance", "Power reset" },
-		{ "scoreboard", "Scoreboard" }
+		{ "light", "Light" },
+		{ "scoreboard", "Scoreboard" },
+		{ "camera_switch", "Switch camera" },
+		{ "free_look", "Look around" }
 	};
 
 	public override void _Ready()

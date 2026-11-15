@@ -9,7 +9,7 @@ public partial class PlayerShip
 	[Export] public float AssistRotationAuthority = 1.0f;
 	// Share of the thrusters the assist spends following the pilot.
 	[Export] public float AssistThrustRatio = 0.75f;
-	// How much harder than full thrust the assist sheds velocity the pilot never asked for..
+	// How much harder than full thrust the assist sheds velocity the pilot never asked for.
 	[Export] public float UnintendedBrakeMultiplier = 3.0f;
 	// How far the throttle lever travels per second in throttle mode while W or S is held.
 	[Export] public float ThrottleLeverRate = 0.75f;

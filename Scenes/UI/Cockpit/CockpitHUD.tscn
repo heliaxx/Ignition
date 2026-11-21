@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3 uid="uid://cu2tlich0yrj7"]
+
+[ext_resource type="Script" uid="uid://c5kwjwacsisj8" path="res://Scripts/UI/Cockpit/AimWidgetVisualizer.cs" id="2_aim"]
+
+[node name="CanvasLayer" type="CanvasLayer"]
+
+[node name="AimWidgetVisualizer" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_aim")

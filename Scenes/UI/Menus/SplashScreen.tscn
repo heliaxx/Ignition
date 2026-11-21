@@ -1,0 +1,71 @@
+[gd_scene load_steps=6 format=3 uid="uid://dc2qviyu5bph1"]
+
+[ext_resource type="Script" uid="uid://ch1hf71ax7fye" path="res://Scripts/UI/Menus/SplashScreen.cs" id="1_gjyp6"]
+[ext_resource type="FontFile" uid="uid://rdules34jq06" path="res://Imports/Fonts/Montserrat-Light.ttf" id="3_7m5qv"]
+[ext_resource type="Theme" uid="uid://brj8jmsa6vurj" path="res://Resources/Theme/theme.tres" id="3_11e1w"]
+[ext_resource type="Texture2D" uid="uid://cpejat4gb5ulf" path="res://Imports/Images/godotMadeWith.png" id="3_pufkq"]
+[ext_resource type="FontFile" uid="uid://64qnj4inssje" path="res://Imports/Fonts/Montserrat-Medium.ttf" id="5_ki8ww"]
+
+[node name="SplashScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_gjyp6")
+fadeTargets = [NodePath("CenterContainer/VBoxContainer/Logo"), NodePath("CenterContainer/VBoxContainer/VBoxContainer/Title"), NodePath("CenterContainer/VBoxContainer/VBoxContainer/Hint")]
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.93408, 0.93408, 0.93408, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
+layout_mode = 2
+theme = ExtResource("3_11e1w")
+theme_override_constants/separation = 100
+alignment = 1
+
+[node name="Logo" type="TextureRect" parent="CenterContainer/VBoxContainer"]
+custom_minimum_size = Vector2(600, 600)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("3_pufkq")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 40
+
+[node name="Title" type="Label" parent="CenterContainer/VBoxContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.27451, 0.27451, 0.27451, 1)
+theme_override_fonts/font = ExtResource("3_7m5qv")
+theme_override_font_sizes/font_size = 72
+text = "IGNITION"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="CenterContainer/VBoxContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.27451, 0.27451, 0.27451, 1)
+theme_override_fonts/font = ExtResource("5_ki8ww")
+theme_override_font_sizes/font_size = 30
+text = "...Initializing systems..."
+horizontal_alignment = 1

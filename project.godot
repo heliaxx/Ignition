@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Ignition"
-run/main_scene="res://Scenes/SplashScreen.tscn"
+run/main_scene="res://Scenes/UI/Menus/SplashScreen.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
@@ -25,15 +25,15 @@ config/icon="uid://cwjdfe4xh5g8c"
 
 [autoload]
 
-ConfigFileHandler="*res://Scripts/ConfigFileHandler.cs"
-MusicManager="*res://Scenes/MusicManager.tscn"
-NetworkManager="*res://Scripts/NetworkManager.cs"
-MatchManager="*res://Scripts/MatchManager.cs"
-ShipSync="*res://Scripts/ShipSync.cs"
-DamageManager="*res://Scripts/DamageManager.cs"
-WeaponSync="*res://Scripts/WeaponSync.cs"
-MissileSync="*res://Scripts/MissileSync.cs"
-SteamManager="*res://Scripts/SteamManager.cs"
+ConfigFileHandler="*res://Scripts/Core/ConfigFileHandler.cs"
+MusicManager="*res://Scenes/Core/MusicManager.tscn"
+NetworkManager="*res://Scripts/Network/NetworkManager.cs"
+MatchManager="*res://Scripts/Network/MatchManager.cs"
+ShipSync="*res://Scripts/Network/ShipSync.cs"
+DamageManager="*res://Scripts/Network/DamageManager.cs"
+WeaponSync="*res://Scripts/Network/WeaponSync.cs"
+MissileSync="*res://Scripts/Network/MissileSync.cs"
+SteamManager="*res://Scripts/Network/Transports/SteamManager.cs"
 EOSGRuntime="*res://addons/epic-online-services-godot/runtime.gd"
 HPlatform="*res://addons/epic-online-services-godot/heos/hplatform.gd"
 HAuth="*res://addons/epic-online-services-godot/heos/hauth.gd"
@@ -44,8 +44,8 @@ HLeaderboards="*res://addons/epic-online-services-godot/heos/hleaderboards.gd"
 HLobbies="*res://addons/epic-online-services-godot/heos/hlobbies.gd"
 HP2P="*res://addons/epic-online-services-godot/heos/hp2p.gd"
 HSessions="*res://addons/epic-online-services-godot/heos/hsessions.gd"
-EosBridge="*res://Scripts/EosBridge.gd"
-EosManager="*res://Scripts/EosManager.cs"
+EosBridge="*res://Scripts/Network/Transports/EosBridge.gd"
+EosManager="*res://Scripts/Network/Transports/EosManager.cs"
 
 [display]
 
@@ -75,7 +75,7 @@ import/blender/enabled=false
 
 [gui]
 
-theme/custom="res://theme.tres"
+theme/custom="res://Resources/Theme/theme.tres"
 theme/custom_font="res://Imports/Fonts/Eurostile.ttf"
 
 [input]

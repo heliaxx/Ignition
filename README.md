@@ -61,25 +61,39 @@ Multiplayer transports:
 
 - **ENET** (direct IP) always works.
 - **Steam** lobbies appear when the Steam client is running.
-- **EOS** lobbies need the EOS client secret, which is not in the repository. Put it in an untracked `Scripts/EosSecret.gd`:
+- **EOS** lobbies need the EOS client secret, which is not in the repository. Put it in an untracked `Scripts/Network/Transports/EosSecret.gd`:
 
   ```gdscript
   const CLIENT_SECRET := "your-client-secret"
   ```
 
-  Without it, the game runs normally and simply does not offer EOS option.
+  Without it, the game runs normally but will not offer EOS option in Multiplayer.
 
 ## Project layout
 
 ```
-Scenes/     Game scenes (levels, menus, ships, weapons, structures)
-Scripts/    Game code (mainly C#)
-States/     NPC state machine
-Shaders/    Visual shaders
-Resources/  Shared materials and collision shapes
-Imports/    Third-party models, textures, sounds, fonts etc.
-addons/     Current Godot addons: GodotSteam and Epic Online Services
+Scripts/        Game code by category:
+  Core/         settings, event bus, sound
+  Network/      multiplayer managers
+    Transports/ holds ENET, Steam and EOS
+  Ships/        player ship and it's Shields/ and Power/ components
+  Weapons/      guns, missiles, damage types
+  AI/           NPC fighters and their behavior state machine (States/)
+  World/        world environment making up levels - asteroids, portals, rings etc.
+  Effects/      explosions etc.
+  Levels/       the levels' scripts
+  UI/           Cockpit/, Menus/ and Options/
+Scenes/       Game scenes, in the same areas as Scripts/
+Shaders/      Visual shaders
+Resources/    Shared materials, collision shapes and UI themes
+Imports/      Third-party models, textures, sounds, fonts etc.
+Tools/        Build tools, not part of the game
+addons/       Current Godot addons: GodotSteam and Epic Online Services (EOS)
 ```
+
+## Exporting for Windows
+
+Godot needs [rcedit](https://github.com/electron/rcedit) to write the game icon and version info into the exported `.exe`. A copy is available in `Tools/rcedit-x64.exe`; point **Editor -> Editor Settings -> Export -> Windows -> rcedit** at it (the setting is per machine, not part of the project).
 
 ## License
 

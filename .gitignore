@@ -21,5 +21,5 @@ mono_crash.*.json
 addons/**/~*
 
 # EOS client secret, supplied per developer
-Scripts/EosSecret.gd
-Scripts/EosSecret.gd.uid
+Scripts/Network/Transports/EosSecret.gd
+Scripts/Network/Transports/EosSecret.gd.uid

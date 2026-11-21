@@ -1,0 +1,23 @@
+[gd_scene load_steps=5 format=3 uid="uid://4adxadgto5rc"]
+
+[ext_resource type="Script" uid="uid://bc15udinfnlnp" path="res://Scripts/World/Ring.cs" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://buu1v0bpqjp7d" path="res://Scenes/World/RingModel.tscn" id="2_model"]
+[ext_resource type="PackedScene" uid="uid://co08ev0cd0af5" path="res://Scenes/Effects/ColorCircle.tscn" id="3_circle"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_qipgn"]
+height = 0.001
+
+[node name="Ring" type="Area3D"]
+collision_layer = 0
+script = ExtResource("1_script")
+
+[node name="DetectionShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(-2.18557e-06, -50, 0, 50, -2.18557e-06, 0, 0, 0, 50, 10.46, 0, 0)
+shape = SubResource("CylinderShape3D_qipgn")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(0, 0.3, 0, -0.3, 0, 0, 0, 0, 0.3, 0, 0, 0)
+collision_mask = 0
+
+[node name="ColorCircle" parent="." instance=ExtResource("3_circle")]
+transform = Transform3D(-2.18557e-06, 0, 50, 0, 50, 0, -50, 0, -2.18557e-06, 10.5, 0, 0)

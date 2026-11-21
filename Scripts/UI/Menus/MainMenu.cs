@@ -9,8 +9,6 @@ public partial class MainMenu : Control
 	[Export] private Button multiplayerButton;
 	[Export] private Button exitButton;
 
-	private AudioStreamPlayer _hoverSound;
-	private AudioStreamPlayer _clickSound;
 	private MenuStack _menuStack;
 
 	public override void _Ready()
@@ -27,16 +25,7 @@ public partial class MainMenu : Control
 		pveChallengesButton ??= FindChild("PveChallengesButton") as Button;
 		multiplayerButton ??= FindChild("MultiplayerButton") as Button;
 
-		_hoverSound = new AudioStreamPlayer();
-		_clickSound = new AudioStreamPlayer();
-		_hoverSound.Bus = "SFX";
-		_clickSound.Bus = "SFX";
-
-		AddChild(_hoverSound);
-		AddChild(_clickSound);
-
-		_hoverSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/hover_menu_sound.mp3");
-		_clickSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/click_sound_menu2.mp3");
+		MenuUtils.AttachButtonSounds(this);
 
 		var musicManager = GetNode<MusicManager>("/root/MusicManager");
 		var music = GD.Load<AudioStream>("res://Imports/Sounds/supernova_loop.mp3");
@@ -55,11 +44,6 @@ public partial class MainMenu : Control
 		// Back from a match: the lobby, or why the session ended without this player leaving it.
 		if (NetworkManager.Instance.IsActive || MatchManager.Instance.HasLeaveReason)
 			OnMultiplayerPressed();
-
-		pveChallengesButton.MouseEntered += OnButtonHovered;
-		multiplayerButton.MouseEntered += OnButtonHovered;
-		exitButton.MouseEntered += OnButtonHovered;
-		optionsButton.MouseEntered += OnButtonHovered;
 	}
 
 	private void OnPveChallengesPressed()
@@ -82,11 +66,6 @@ public partial class MainMenu : Control
 	{
 		FadeMenu(true);
 		OptionsMenu.Open(this).TreeExiting += () => FadeMenu(false);
-	}
-
-	private void OnButtonHovered()
-	{
-		_clickSound.Play();
 	}
 
 	// The menu's own text would otherwise show through the blur behind an open panel.

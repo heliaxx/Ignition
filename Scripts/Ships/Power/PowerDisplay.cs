@@ -6,8 +6,8 @@ using Godot;
 [Tool]
 public partial class PowerDisplay : Node3D
 {
-	private static readonly Color StepColor = new Color(0.894118f, 0.717647f, 0.337255f);
-	private static readonly Color ChargeColor = new Color(0.894118f, 0.717647f, 0.337255f);
+	private static readonly Color StepColor = HudColors.Gold;
+	private static readonly Color ChargeColor = HudColors.Gold;
 	private const float TrackAlpha = 0.25f;
 	private const int StepsPerColumn = 4; // one per pip
 	private const float ColumnWidth = 0.32f;

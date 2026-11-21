@@ -5,13 +5,13 @@ public partial class ReturnToCenter : CombatState
 {
     [Export] public Vector3 CenterPoint = Vector3.Zero;
     [Export] public float AcceptableRadius = 50f;
-    private float acceptableRadiusSquared;
-    private const float THROTTLE = 0.8f;
+    private float _acceptableRadiusSquared;
+    private const float Throttle = 0.8f;
 
     public override void Enter()
     {
-        if (Fighter != null) Fighter.TargetThrottle = THROTTLE;
-        acceptableRadiusSquared = AcceptableRadius * AcceptableRadius;
+        if (Fighter != null) Fighter.TargetThrottle = Throttle;
+        _acceptableRadiusSquared = AcceptableRadius * AcceptableRadius;
     }
 
     public override void PhysicsUpdate(float delta)
@@ -34,7 +34,7 @@ public partial class ReturnToCenter : CombatState
         }
 
         Vector3 toCenter = CenterPoint - Fighter.GlobalPosition;
-        if (toCenter.LengthSquared() < acceptableRadiusSquared)
+        if (toCenter.LengthSquared() < _acceptableRadiusSquared)
         {
             stateMachine.TransitionTo("Idle");
             return;

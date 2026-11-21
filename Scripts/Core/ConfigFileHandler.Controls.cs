@@ -45,41 +45,25 @@ public partial class ConfigFileHandler
 
 	public void ResetControlSettings()
 	{
-		_config.SetValue("controls", "relative_mouse",    DefaultRelativeMouse);
-		_config.SetValue("controls", "aim_sensitivity",   DefaultAimSensitivity);
-		_config.SetValue("controls", "aim_power_curve",   DefaultAimPowerCurve);
-		_config.SetValue("controls", "aim_deadzone",      DefaultAimDeadzone);
-		_config.SetValue("controls", "auto_center_speed", DefaultAutoCenterSpeed);
-		_config.SetValue("controls", "throttle_mode", DefaultThrottleMode);
-		_config.SetValue("controls", "show_aim_widget",  DefaultShowAimWidget);
-		_config.SetValue("controls", "show_vector_indicator", DefaultShowVectorIndicator);
-		_config.SetValue("controls", "toggle_partial", DefaultTogglePartial);
-		foreach (var kvp in DefaultKeybindings)
-			_config.SetValue("keybinding", kvp.Key, kvp.Value);
-		_config.Save(SETTINGS_FILE_PATH);
+		ClearSection("controls");
+		ClearSection("keybinding");
+		EnsureControlDefaults();
+		_config.Save(SettingsFilePath);
 	}
 
 	private void EnsureControlDefaults()
 	{
-		bool changed = false;
-		void Ensure(string section, string key, Variant value)
-		{
-			if (_config.HasSectionKey(section, key)) return;
-			_config.SetValue(section, key, value);
-			changed = true;
-		}
-		Ensure("controls", "relative_mouse",    DefaultRelativeMouse);
-		Ensure("controls", "aim_sensitivity",   DefaultAimSensitivity);
-		Ensure("controls", "aim_power_curve",   DefaultAimPowerCurve);
-		Ensure("controls", "aim_deadzone",      DefaultAimDeadzone);
-		Ensure("controls", "auto_center_speed", DefaultAutoCenterSpeed);
-		Ensure("controls", "throttle_mode", DefaultThrottleMode);
-		Ensure("controls", "show_aim_widget",  DefaultShowAimWidget);
-		Ensure("controls", "show_vector_indicator", DefaultShowVectorIndicator);
-		Ensure("controls", "toggle_partial", DefaultTogglePartial);
+		AddMissing("controls", "relative_mouse", DefaultRelativeMouse);
+		AddMissing("controls", "aim_sensitivity", DefaultAimSensitivity);
+		AddMissing("controls", "aim_power_curve", DefaultAimPowerCurve);
+		AddMissing("controls", "aim_deadzone", DefaultAimDeadzone);
+		AddMissing("controls", "auto_center_speed", DefaultAutoCenterSpeed);
+		AddMissing("controls", "throttle_mode", DefaultThrottleMode);
+		AddMissing("controls", "show_aim_widget", DefaultShowAimWidget);
+		AddMissing("controls", "show_vector_indicator", DefaultShowVectorIndicator);
+		AddMissing("controls", "toggle_partial", DefaultTogglePartial);
 		foreach (var kvp in DefaultKeybindings)
-			Ensure("keybinding", kvp.Key, kvp.Value);
-		if (changed) _config.Save(SETTINGS_FILE_PATH);
+			AddMissing("keybinding", kvp.Key, kvp.Value);
 	}
 
 	public void SaveControlSettings(string key, Variant value)

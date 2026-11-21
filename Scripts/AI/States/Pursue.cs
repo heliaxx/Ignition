@@ -2,14 +2,14 @@ using Godot;
 
 public partial class Pursue : CombatState
 {
-    private const float THROTTLE = 1.3f;
+    private const float Throttle = 1.3f;
 
     public override void Enter()
     {
         if (Fighter == null) return;
         // Every way into combat starts here.
         Fighter.Engaged = true;
-        Fighter.TargetThrottle = THROTTLE;
+        Fighter.TargetThrottle = Throttle;
         Fighter.SetLaserFiring(false);
     }
 

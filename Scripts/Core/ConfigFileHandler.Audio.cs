@@ -19,24 +19,15 @@ public partial class ConfigFileHandler
 
 	public void ResetAudioSettings()
 	{
-		_config.SetValue("audio", "general_volume", DefaultGeneralVolume);
-		_config.SetValue("audio", "music_volume",   DefaultMusicVolume);
-		_config.SetValue("audio", "sfx_volume",     DefaultSfxVolume);
-		_config.Save(SETTINGS_FILE_PATH);
+		ClearSection("audio");
+		EnsureAudioDefaults();
+		_config.Save(SettingsFilePath);
 	}
 
 	private void EnsureAudioDefaults()
 	{
-		bool changed = false;
-		void Ensure(string key, Variant value)
-		{
-			if (_config.HasSectionKey("audio", key)) return;
-			_config.SetValue("audio", key, value);
-			changed = true;
-		}
-		Ensure("general_volume", DefaultGeneralVolume);
-		Ensure("music_volume",   DefaultMusicVolume);
-		Ensure("sfx_volume",     DefaultSfxVolume);
-		if (changed) _config.Save(SETTINGS_FILE_PATH);
+		AddMissing("audio", "general_volume", DefaultGeneralVolume);
+		AddMissing("audio", "music_volume", DefaultMusicVolume);
+		AddMissing("audio", "sfx_volume", DefaultSfxVolume);
 	}
 }

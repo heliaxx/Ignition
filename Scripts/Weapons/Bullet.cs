@@ -4,8 +4,8 @@ public partial class Bullet : Node3D
 {
 	public float Speed { get; set; } = 2500f;
 	[Export] public float Damage { get; set; } = 10f;
-	private const float LIFETIME = 2f;
-	private const float COLLISION_DESTROY_DELAY = 1f;
+	private const float Lifetime = 2f;
+	private const float CollisionDestroyDelay = 1f;
 
 	private Vector3 _velocity = Vector3.Zero;
 	private bool _hasHit = false;
@@ -51,7 +51,7 @@ public partial class Bullet : Node3D
 
 		// Automatic self-destruction after lifetime expiry. A bullet that has hit is left to its
 		// collision timer, or a hit late in its flight would vanish with its impact barely shown.
-		GetTree().CreateTimer(LIFETIME).Timeout += () => { if (!_hasHit) QueueFree(); };
+		GetTree().CreateTimer(Lifetime).Timeout += () => { if (!_hasHit) QueueFree(); };
 	}
 
 	public override void _PhysicsProcess(double delta)
@@ -83,16 +83,11 @@ public partial class Bullet : Node3D
 
 			if (HasAuthority && collider is IDamageable && collider is Node3D target)
 			{
-				CollisionShape3D hitShape = null;
-				if (collider is StaticBody3D body)
-				{
-					uint ownerId = body.ShapeFindOwner(_ray.GetColliderShape());
-					hitShape = body.ShapeOwnerGetOwner(ownerId) as CollisionShape3D;
-				}
+				CollisionShape3D hitShape = AsteroidBody.HitShape(collider, _ray.GetColliderShape());
 				DamageManager.Instance.Report(target, Damage, hitShape, Source, DamageType.Kinetic);
 				(Source as PlayerShip)?.ConfirmHit(target);
 			}
-			GetTree().CreateTimer(COLLISION_DESTROY_DELAY).Timeout += QueueFree;
+			GetTree().CreateTimer(CollisionDestroyDelay).Timeout += QueueFree;
 		}
 		else
 		{

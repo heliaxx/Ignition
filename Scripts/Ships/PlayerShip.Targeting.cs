@@ -3,9 +3,8 @@ using System.Collections.Generic;
 
 public partial class PlayerShip
 {
-	// Targeting
 	private GimbalTarget _lockedTarget;
-	private const float TARGET_MAX_RANGE = 2000f;
+	private const float TargetMaxRange = 2000f;
 	// Missile lock, and switching away from a target, both need it this close to the nose.
 	private const float TargetingConeDeg = 20f;
 	public GimbalTarget LockedTarget => _lockedTarget;
@@ -24,7 +23,6 @@ public partial class PlayerShip
 	}
 	public bool IsMissileLocked => _lockedTarget != null && _missileLockTimer >= MissileLockTime;
 
-	// Target HUD elements
 	private CockpitBar _targetHealthBar;
 	private CockpitBar _targetShieldBar;
 	private CockpitReadout _targetNameReadout;
@@ -46,7 +44,7 @@ public partial class PlayerShip
 
 		Vector2 screenCenter = GetViewport().GetVisibleRect().Size / 2f;
 
-		var gimbalTargets = GetTree().GetNodesInGroup("gimbal_targets");
+		var gimbalTargets = GetTree().GetNodesInGroup(GimbalTarget.Group);
 		var validTargets = new List<(GimbalTarget target, float screenDist)>();
 
 		foreach (var node in gimbalTargets)
@@ -57,7 +55,7 @@ public partial class PlayerShip
 			if (gt.TargetOwner == this) continue;
 
 			float worldDist = GlobalPosition.DistanceTo(gt.GlobalPosition);
-			if (worldDist > TARGET_MAX_RANGE) continue;
+			if (worldDist > TargetMaxRange) continue;
 			if (camera.IsPositionBehind(gt.GlobalPosition)) continue;
 
 			Vector2 screenPos = camera.UnprojectPosition(gt.GlobalPosition);
@@ -71,7 +69,6 @@ public partial class PlayerShip
 			return;
 		}
 
-		// Sort by distance from screen center
 		validTargets.Sort((a, b) => a.screenDist.CompareTo(b.screenDist));
 
 		if (_lockedTarget == null || !IsInstanceValid(_lockedTarget))
@@ -102,10 +99,10 @@ public partial class PlayerShip
 	private void CycleAllTargets()
 	{
 		var targets = new List<GimbalTarget>();
-		foreach (var node in GetTree().GetNodesInGroup("gimbal_targets"))
+		foreach (var node in GetTree().GetNodesInGroup(GimbalTarget.Group))
 		{
 			if (node is not GimbalTarget gt || !gt.IsValid() || gt.TargetOwner == this) continue;
-			if (GlobalPosition.DistanceTo(gt.GlobalPosition) <= TARGET_MAX_RANGE) targets.Add(gt);
+			if (GlobalPosition.DistanceTo(gt.GlobalPosition) <= TargetMaxRange) targets.Add(gt);
 		}
 
 		if (targets.Count == 0)
@@ -152,7 +149,6 @@ public partial class PlayerShip
 
 	private void UpdateTargetHUD(float delta)
 	{
-		// Validate target is still alive and in range
 		if (_lockedTarget != null)
 		{
 			if (!IsInstanceValid(_lockedTarget) || !_lockedTarget.IsValid())
@@ -162,7 +158,7 @@ public partial class PlayerShip
 			else
 			{
 				float dist = GlobalPosition.DistanceTo(_lockedTarget.GlobalPosition);
-				if (dist > TARGET_MAX_RANGE)
+				if (dist > TargetMaxRange)
 					ClearTarget();
 			}
 		}

@@ -4,10 +4,10 @@ using System.Collections.Generic;
 
 public partial class Fighter : CharacterBody3D, IDamageable
 {
-    private const float MAX_HEALTH = 200f;
-    private float _currentHealth = MAX_HEALTH;
+    private const float MaxHealth = 200f;
+    private float _currentHealth = MaxHealth;
     public float CurrentHealthValue => _currentHealth;
-    public float MaxHealthValue => MAX_HEALTH;
+    public float MaxHealthValue => MaxHealth;
 
     [Signal]
     public delegate void DiedEventHandler();
@@ -94,17 +94,14 @@ public partial class Fighter : CharacterBody3D, IDamageable
     private float _cachedDistanceSquared;
     private bool _cacheValid = false;
 
-    // Steering state
     private float _wanderAngle = 0f;
 
-    // Physics state for obstacle avoidance
     private PhysicsDirectSpaceState3D _spaceState;
     private int _avoidanceFrameCounter = 0;
     public static int AvoidanceFrameInterval = 3; // raycast every Nth physics frame
     private Vector3 _cachedAvoidance = Vector3.Zero;
     private float _cachedAvoidanceUrgency = 0f;
 
-    // Combat state
     private Node3D _laserNode;
     private float _recentDamageTimer = 0f;
     private bool _tookRecentDamage = false;
@@ -131,7 +128,6 @@ public partial class Fighter : CharacterBody3D, IDamageable
     // Every fighter in the tree, for separation. Pooled ones stay in the tree while parked.
     private static readonly List<Fighter> _all = new();
 
-    // Thruster visuals
     private ShaderMaterial _thrusterMaterial;
     private ShipModel _model;
     private AudioStreamPlayer3D _engineSound;
@@ -145,7 +141,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
     public override void _Ready()
     {
         MatchStats.Register(this);
-        _currentHealth = MAX_HEALTH;
+        _currentHealth = MaxHealth;
         _laserCharge = BurstDuration;
         _player = GetTree().GetFirstNodeInGroup("Player") as Node3D;
         _playerBody = _player as CharacterBody3D;
@@ -170,7 +166,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
     
     public void Reset()
     {
-        _currentHealth = MAX_HEALTH;
+        _currentHealth = MaxHealth;
         GetNodeOrNull<ShieldComponent>("ShieldComponent")?.Reset();
         _isDead = false;
         Velocity = Vector3.Zero;
@@ -186,7 +182,6 @@ public partial class Fighter : CharacterBody3D, IDamageable
         _bank = 0f;
         SetLaserFiring(false);
 
-        // Reset state machine to initial state
         var stateMachine = GetNodeOrNull<StateMachine>("StateMachine");
         stateMachine?.ResetToInitialState();
         _throttle = TargetThrottle;
@@ -194,10 +189,8 @@ public partial class Fighter : CharacterBody3D, IDamageable
 
     public override void _PhysicsProcess(double delta)
     {
-        // Invalidate cache at start of each physics frame
         _cacheValid = false;
 
-        // Cache space state for obstacle avoidance raycasts
         _spaceState = GetWorld3D()?.DirectSpaceState;
 
         // Staggered obstacle avoidance - only raycast every Nth frame
@@ -225,7 +218,6 @@ public partial class Fighter : CharacterBody3D, IDamageable
 
         _throttle = Mathf.MoveToward(_throttle, TargetThrottle, ThrottleChangeRate * (float)delta);
 
-        // Tick recent damage timer
         if (_recentDamageTimer > 0f)
         {
             _recentDamageTimer -= (float)delta;
@@ -238,7 +230,6 @@ public partial class Fighter : CharacterBody3D, IDamageable
 
         TickLaserCharge((float)delta);
 
-        // Update thruster intensity based on speed
         float intensity = Mathf.Clamp(Velocity.Length() / Speed * 1.2f, 0f, 1.5f);
         _thrusterMaterial?.SetShaderParameter("intensity", intensity);
         _model?.SetThrottle(intensity, 0f);
@@ -449,8 +440,6 @@ public partial class Fighter : CharacterBody3D, IDamageable
         }
     }
 
-    // Combat utilities
-
     // A request: the laser only fires while it has charge.
     public void SetLaserFiring(bool enabled)
     {
@@ -503,7 +492,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
 
     public float GetHealthPercent()
     {
-        return _currentHealth / MAX_HEALTH;
+        return _currentHealth / MaxHealth;
     }
 
     public bool TookRecentDamage => _tookRecentDamage;

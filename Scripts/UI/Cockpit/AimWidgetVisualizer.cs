@@ -7,13 +7,13 @@ public partial class AimWidgetVisualizer : Control
 	private PlayerShip _playerShip;
 
 	[Export] public Color RadiusColor = new Color(0f, 0.7f, 1.0f, 0.4f); // light blue, semi-transparent
-	[Export] public Color DeadzoneColor = new Color(0.894f, 0.718f, 0.337f, 0.6f); // orange, more transparent
-	[Export] public Color CursorColor = new Color(0.894f, 0.718f, 0.337f, 0.8f); // theme orange, opaque
-	[Export] public Color CrosshairColor = new Color(0.894f, 0.718f, 0.337f, 0.9f);
-	[Export] public Color TargetIndicatorColor = new Color(0.894f, 0.718f, 0.337f, 0.9f); // theme orange
-	[Export] public Color VectorIndicatorColor = new Color(0.894f, 0.718f, 0.337f, 0.9f); // theme orange
-	[Export] public Color LeadIndicatorColor = new Color(0.894f, 0.718f, 0.337f, 0.9f); // theme orange
-	[Export] public Color GimbalColor = new Color(0.894f, 0.718f, 0.337f, 0.7f); // theme orange
+	[Export] public Color DeadzoneColor = new Color(HudColors.Gold, 0.6f);
+	[Export] public Color CursorColor = new Color(HudColors.Gold, 0.8f);
+	[Export] public Color CrosshairColor = new Color(HudColors.Gold, 0.9f);
+	[Export] public Color TargetIndicatorColor = new Color(HudColors.Gold, 0.9f);
+	[Export] public Color VectorIndicatorColor = new Color(HudColors.Gold, 0.9f);
+	[Export] public Color LeadIndicatorColor = new Color(HudColors.Gold, 0.9f);
+	[Export] public Color GimbalColor = new Color(HudColors.Gold, 0.7f);
 	[Export] public float LineWidth = 2.0f;
 	[Export] public float CursorSize = 6.0f;
 	[Export] public float TargetReticleSize = 64f;
@@ -108,13 +108,11 @@ public partial class AimWidgetVisualizer : Control
 		// Pinned to the screen centre, which is the ship's heading only while the view looks straight ahead.
 		if (!_playerShip.IsViewTurned)
 		{
-			// Draw center crosshair
 			if (_centerCrosshair != null)
 			{
 				DrawTextureAtCenter(_centerCrosshair, center, 64f, CrosshairColor);
 			}
 
-			// Draw gimbal indicator at center
 			if (_gimbalIndicator != null)
 			{
 				DrawTextureAtCenter(_gimbalIndicator, center, 128f, CrosshairColor);
@@ -144,7 +142,6 @@ public partial class AimWidgetVisualizer : Control
 			DrawTextureAtCenter(_targetReticle, targetScreenPos.Value, TargetReticleSize, reticleColor);
 		}
 
-		// Draw target lead reticle
 		Vector2? leadScreenPos = _playerShip.GetLeadTargetScreenPos();
 		if (leadScreenPos.HasValue && _leadReticle != null)
 		{

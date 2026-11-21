@@ -91,12 +91,7 @@ public partial class LaserWeapon : WeaponBase
 
             if (_ray.GetCollider() is IDamageable && _ray.GetCollider() is Node3D target)
             {
-                CollisionShape3D shape = null;
-                if (target is StaticBody3D body)
-                {
-                    uint owner = body.ShapeFindOwner(_ray.GetColliderShape());
-                    shape = body.ShapeOwnerGetOwner(owner) as CollisionShape3D;
-                }
+                CollisionShape3D shape = AsteroidBody.HitShape(target, _ray.GetColliderShape());
                 DamageManager.Instance.Report(target, DPS * (float)delta, shape, Shooter, DamageType.Thermal);
 
                 // A raised shield stops the beam where it meets the bubble. The hit itself is

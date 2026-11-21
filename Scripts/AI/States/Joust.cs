@@ -8,15 +8,15 @@ public partial class Joust : CombatState
 {
     // Eases off while the player sits in the firing arc to keep them there longer,
     // and opens up when they slip out of it.
-    private const float ON_TARGET_THROTTLE = 0.8f;
-    private const float OFF_TARGET_THROTTLE = 1.1f;
-    private const float EXTEND_THROTTLE = 1.2f;
+    private const float OnTargetThrottle = 0.8f;
+    private const float OffTargetThrottle = 1.1f;
+    private const float ExtendThrottle = 1.2f;
 
     // How far out, as a share of WeaponRange, the fighter extends before turning in again.
-    private const float EXTEND_RANGE = 0.75f;
+    private const float ExtendRange = 0.75f;
 
     // Chance that a finished pass turns into an orbit instead of another run.
-    private const float ORBIT_CHANCE = 0.5f;
+    private const float OrbitChance = 0.5f;
 
     // Which side of the player this run passes, fixed in the world for the run. Kept square to
     // the line of sight instead, the aim point would swing round with the fighter and it would
@@ -58,12 +58,12 @@ public partial class Joust : CombatState
         }
 
         bool movingAway = Fighter.Velocity.Dot(Fighter.ToPlayerVector()) < 0f;
-        if (movingAway && distance < Fighter.WeaponRange * EXTEND_RANGE)
+        if (movingAway && distance < Fighter.WeaponRange * ExtendRange)
         {
             if (_running)
             {
                 _running = false;
-                if (GD.Randf() < ORBIT_CHANCE)
+                if (GD.Randf() < OrbitChance)
                 {
                     stateMachine.TransitionTo("Orbit");
                     return;
@@ -83,7 +83,7 @@ public partial class Joust : CombatState
         Fighter.PursuePlayer(delta, skipFacing: true, offset: _side * Fighter.StandoffDistance);
         Fighter.FaceTarget(delta);
         bool onTarget = Fighter.IsPlayerInFiringArc();
-        Fighter.TargetThrottle = onTarget ? ON_TARGET_THROTTLE : OFF_TARGET_THROTTLE;
+        Fighter.TargetThrottle = onTarget ? OnTargetThrottle : OffTargetThrottle;
         Fighter.SetLaserFiring(onTarget);
     }
 
@@ -92,7 +92,7 @@ public partial class Joust : CombatState
     {
         _extending = true;
         Fighter.SetLaserFiring(false);
-        Fighter.TargetThrottle = EXTEND_THROTTLE;
+        Fighter.TargetThrottle = ExtendThrottle;
 
         Vector3 heading = Fighter.Velocity.LengthSquared() > 1f ? Fighter.Velocity : Fighter.GetForward();
         Fighter.MoveInDirection(heading, delta);

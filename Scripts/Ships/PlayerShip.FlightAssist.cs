@@ -176,7 +176,7 @@ public partial class PlayerShip
 	// Pitch and yaw intent as a share of full deflection, which the widget reaches at the aim
 	// circle's edge. Assisted or not, full deflection spends the same angular thrust.
 	private static float AimDeflection(float aim) =>
-		Mathf.Clamp(aim / MOUSE_SENSITIVITY, -1.0f, 1.0f);
+		Mathf.Clamp(aim / MouseSensitivity, -1.0f, 1.0f);
 
 	private void UpdateFlightAssistHud()
 	{

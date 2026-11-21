@@ -7,14 +7,14 @@ public partial class Controls : Control
 	[Export]
 	public PackedScene InputButtonScene;
 
-	private VBoxContainer ActionList;
+	private VBoxContainer _actionList;
 	private ScrollContainer _keybindScroll;
 	private int _keybindRowPitch;
 	// Whole rows only so they are not cut off
 	private const int KeybindRowsShown = 8;
-	private bool IsRemapping = false;
-	private string ActionToRemap = null;
-	private Button RemappingButton = null;
+	private bool _isRemapping = false;
+	private string _actionToRemap = null;
+	private Button _remappingButton = null;
 	private AudioStreamPlayer _menuClick;
 	private HSlider _aimSensitivitySlider;
 	private HSlider _aimDeadzoneSlider;
@@ -35,10 +35,10 @@ public partial class Controls : Control
 	private const string Sections = "Center/SettingsPanel/Margin/Sections/";
 	private const int KeybindRowBaseLeftMargin = 0;
 	private const int KeybindRowHoverLeftMargin = 20;
-	private static readonly Color KeybindRowNormalTextColor = new Color(0.894f, 0.718f, 0.337f, 1f);
+	private static readonly Color KeybindRowNormalTextColor = HudColors.Gold;
 	private static readonly Color KeybindRowHoverTextColor = new Color(0f, 0f, 0f, 1f);
 
-	private Dictionary<string, string> InputActions = new()
+	private Dictionary<string, string> _inputActions = new()
 	{
 		{ "thrust_forward", "Thrust forward" },
 		{ "thrust_backward", "Thrust backward" },
@@ -67,7 +67,7 @@ public partial class Controls : Control
 	public override void _Ready()
 	{
 		InputButtonScene ??= GD.Load<PackedScene>("res://Scenes/UI/Options/InputButton.tscn");
-		ActionList = GetNode<VBoxContainer>(Sections + "KeyboardSettings/KeybindScroll/ActionList");
+		_actionList = GetNode<VBoxContainer>(Sections + "KeyboardSettings/KeybindScroll/ActionList");
 		_keybindScroll = GetNode<ScrollContainer>(Sections + "KeyboardSettings/KeybindScroll");
 		_aimSensitivitySlider = GetNode<HSlider>(Sections + "MouseSettings/AimSensitivityRow/AimSensitivitySlider");
 		_aimDeadzoneSlider = GetNode<HSlider>(Sections + "MouseSettings/AimDeadzoneRow/AimDeadzoneSlider");
@@ -96,8 +96,8 @@ public partial class Controls : Control
 	// The list is exactly KeybindRowsShown rows tall and scrolls a whole row at a time
 	private void FitKeybindScroll()
 	{
-		int separation = ActionList.GetThemeConstant("separation");
-		_keybindRowPitch = Mathf.RoundToInt(ActionList.GetChild<Control>(0).GetCombinedMinimumSize().Y) + separation;
+		int separation = _actionList.GetThemeConstant("separation");
+		_keybindRowPitch = Mathf.RoundToInt(_actionList.GetChild<Control>(0).GetCombinedMinimumSize().Y) + separation;
 		_keybindScroll.CustomMinimumSize = new Vector2(0, KeybindRowsShown * _keybindRowPitch - separation);
 		_keybindScroll.GetVScrollBar().Step = _keybindRowPitch;
 		_keybindScroll.GuiInput += OnKeybindScrollInput;
@@ -201,10 +201,10 @@ public partial class Controls : Control
 
 	private void CreateActionList()
 	{
-		foreach (var child in ActionList.GetChildren())
+		foreach (var child in _actionList.GetChildren())
 			child.QueueFree();
 
-		foreach (var kvp in InputActions)
+		foreach (var kvp in _inputActions)
 		{
 			string action = kvp.Key;
 			string label = kvp.Value;
@@ -218,7 +218,7 @@ public partial class Controls : Control
 			var events = InputMap.ActionGetEvents(action);
 			inputLabel.Text = events.Count > 0 ? InputLabel(events[0]) : "";
 
-			ActionList.AddChild(button);
+			_actionList.AddChild(button);
 			ApplyKeybindRowHoverBehavior(button);
 			MenuUtils.WireControls(button, _menuClick);
 			button.Pressed += () => _on_input_button_pressed(button, action);
@@ -257,11 +257,11 @@ public partial class Controls : Control
 
 	private void _on_input_button_pressed(Button button, string action)
 	{
-		if (!IsRemapping)
+		if (!_isRemapping)
 		{
-			IsRemapping = true;
-			ActionToRemap = action;
-			RemappingButton = button;
+			_isRemapping = true;
+			_actionToRemap = action;
+			_remappingButton = button;
 
 			if (button.FindChild("LabelInput") is Label label)
 				label.Text = "Press key to bind...";
@@ -270,15 +270,7 @@ public partial class Controls : Control
 
 	public override void _Input(InputEvent @event)
 	{
-		if (!IsRemapping)
-		{
-			if (@event.IsActionPressed("menu"))
-			{
-				GetViewport().SetInputAsHandled();
-				_on_back_btn_pressed();
-			}
-			return;
-		}
+		if (!_isRemapping) return;
 
 		if (@event is InputEventKey key)
 		{
@@ -309,14 +301,14 @@ public partial class Controls : Control
 
 	private void Rebind(InputEvent @event)
 	{
-		InputMap.ActionEraseEvents(ActionToRemap);
-		InputMap.ActionAddEvent(ActionToRemap, @event);
-		ConfigFileHandler.Instance.SaveKeybindings(ActionToRemap, @event);
-		UpdateActionList(RemappingButton, @event);
+		InputMap.ActionEraseEvents(_actionToRemap);
+		InputMap.ActionAddEvent(_actionToRemap, @event);
+		ConfigFileHandler.Instance.SaveKeybindings(_actionToRemap, @event);
+		UpdateActionList(_remappingButton, @event);
 
-		IsRemapping = false;
-		ActionToRemap = null;
-		RemappingButton = null;
+		_isRemapping = false;
+		_actionToRemap = null;
+		_remappingButton = null;
 	}
 
 	private void UpdateActionList(Button button, InputEvent @event)

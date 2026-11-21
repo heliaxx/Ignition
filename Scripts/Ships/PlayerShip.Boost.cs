@@ -79,7 +79,6 @@ public partial class PlayerShip
 
 	private void ProcessBoost(float delta)
 	{
-		// Handle cooldown
 		if (_boostCooldownTimer > 0.0f)
 		{
 			_boostCooldownTimer -= delta;
@@ -97,12 +96,10 @@ public partial class PlayerShip
 			}
 		}
 
-		// Handle active boost phase
 		if (_isBoosting)
 		{
 			_boostTimer -= delta;
 
-			// Gradual spool up
 			if (_currentBoostPower < 1.0f)
 			{
 				_currentBoostPower = Mathf.MoveToward(_currentBoostPower, 1.0f, delta / BoostSpoolUpTime);
@@ -118,8 +115,6 @@ public partial class PlayerShip
 				_boostEndSound?.Play();
 			}
 		}
-
-		// Handle decay phase - boost power fade out
 		else if (_isBoostDecaying)
 		{
 			_boostDecayTimer -= delta;

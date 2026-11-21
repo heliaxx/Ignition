@@ -27,6 +27,29 @@ public partial class Graphics : Control
 	private readonly int?[] _fpsOptions = { null, 30, 60, 90, 144, 240 }; // null = Unlimited
 	private readonly int[] _renderScaleOptions = { 100, 75, 67, 50 };     // percent
 
+	// Each choice as saved in the settings and as shown in its dropdown, in dropdown order.
+	private static readonly (string Value, string Label)[] Modes =
+	{
+		("windowed", "WINDOWED"), ("borderless", "BORDERLESS"), ("fullscreen", "FULLSCREEN"),
+	};
+	private static readonly (string Value, string Label)[] VsyncModes =
+	{
+		("disabled", "DISABLED"), ("enabled", "ENABLED"), ("adaptive", "ADAPTIVE"),
+	};
+	private static readonly (string Value, string Label)[] MsaaLevels =
+	{
+		("disabled", "DISABLED"), ("2x", "2x"), ("4x", "4x"), ("8x", "8x"),
+	};
+	private static readonly (string Value, string Label)[] Resolutions =
+	{
+		("854x480", "854x480"), ("1280x720", "1280x720"), ("1920x1080", "1920x1080"),
+		("2560x1440", "2560x1440"), ("3840x2160", "3840x2160"),
+	};
+	private static readonly (string Value, string Label)[] Upscalers =
+	{
+		("bilinear", "BILINEAR"), ("fsr1", "FSR 1.0"), ("fsr2", "FSR 2.2"),
+	};
+
 	// What each quality preset sets. The rest are preferences, not strictly quality.
 	private readonly record struct Preset(string Name, string Msaa, bool Fxaa, bool Taa, int RenderScale,
 		string Upscaler, bool Ssao, bool VolumetricFog);
@@ -61,31 +84,21 @@ public partial class Graphics : Control
 		backBtn ??= GetNode<Button>("%BackBtn");
 		hintLabel ??= GetNode<Label>("%HintLabel");
 
-		_configHandler = GetTree().Root.GetNode<ConfigFileHandler>("/root/ConfigFileHandler");
+		_configHandler = ConfigFileHandler.Instance;
 
 		InitializeFPSDropdown();
-		InitializeModeDropdown();
-		InitializeVsyncDropdown();
-		InitializeMSAADropdown();
-		InitializeResolutionDropdown();
+		FillDropdown(modeDropdown, Modes);
+		FillDropdown(vsyncDropdown, VsyncModes);
+		FillDropdown(msaaDropdown, MsaaLevels);
+		FillDropdown(resolutionDropdown, Resolutions);
 		InitializeRenderScaleDropdown();
-		InitializeUpscalerDropdown();
+		FillDropdown(upscalerDropdown, Upscalers);
 		InitializePresetDropdown();
 		InitializeCockpitFovSlider();
 
 		LoadCurrentSettings();
 		SetupHints();
 		MenuUtils.AttachButtonSounds(this);
-	}
-
-	// Esc closes the options, same as BACK.
-	public override void _Input(InputEvent @event)
-	{
-		if (@event.IsActionPressed("menu"))
-		{
-			GetViewport().SetInputAsHandled();
-			_on_back_btn_pressed();
-		}
 	}
 
 	// Shows a short explanation above the menu while an option is hovered.
@@ -98,7 +111,7 @@ public partial class Graphics : Control
 		RegisterHint(fxaaCheck, () => _configHandler.FxaaBlocked
 			? "FXAA is unavailable with the Bilinear upscaler below native render scale. Switch to FSR or render at 100% to use it."
 			: "Fast approximate anti-aliasing. Cheaply smooths jagged edges at the cost of slight blur.");
-		RegisterHint(taaCheck, () => upscalerDropdown.Selected == 2
+		RegisterHint(taaCheck, () => IsFsr2Selected
 			? "FSR 2.2 does its own temporal anti-aliasing, so TAA is ignored while it is the upscaler."
 			: "Temporal anti-aliasing. Very smooth image, but can introduce ghosting trails.");
 		RegisterHint(msaaDropdown, "Multisample anti-aliasing. High-quality geometry edges. Increasingly expensive at 4 and 8 samples per pixel.");
@@ -129,54 +142,32 @@ public partial class Graphics : Control
 			fpsDropdown.AddItem($"{_fpsOptions[i]} FPS");
 	}
 
-	private void InitializeModeDropdown()
+	private static void FillDropdown(OptionButton dropdown, (string Value, string Label)[] choices)
 	{
-		modeDropdown.Clear();
-		modeDropdown.AddItem("WINDOWED");
-		modeDropdown.AddItem("BORDERLESS");
-		modeDropdown.AddItem("FULLSCREEN");
+		dropdown.Clear();
+		foreach (var choice in choices)
+			dropdown.AddItem(choice.Label);
 	}
 
-	private void InitializeVsyncDropdown()
+	// Where a saved value sits in its dropdown, or -1. A value no longer offered shows as the fallback.
+	private static int IndexOf((string Value, string Label)[] choices, string value, string fallback = null)
 	{
-		vsyncDropdown.Clear();
-		vsyncDropdown.AddItem("DISABLED");
-		vsyncDropdown.AddItem("ENABLED");
-		vsyncDropdown.AddItem("ADAPTIVE");
+		int fallbackIndex = -1;
+		for (int i = 0; i < choices.Length; i++)
+		{
+			if (choices[i].Value == value) return i;
+			if (choices[i].Value == fallback) fallbackIndex = i;
+		}
+		return fallbackIndex;
 	}
 
-	private void InitializeMSAADropdown()
-	{
-		msaaDropdown.Clear();
-		msaaDropdown.AddItem("DISABLED");
-		msaaDropdown.AddItem("2x");
-		msaaDropdown.AddItem("4x");
-		msaaDropdown.AddItem("8x");
-	}
-
-	private void InitializeResolutionDropdown()
-	{
-		resolutionDropdown.Clear();
-		resolutionDropdown.AddItem("854x480");
-		resolutionDropdown.AddItem("1280x720");
-		resolutionDropdown.AddItem("1920x1080");
-		resolutionDropdown.AddItem("2560x1440");
-		resolutionDropdown.AddItem("3840x2160");
-	}
+	private bool IsFsr2Selected => Upscalers[upscalerDropdown.Selected].Value == "fsr2";
 
 	private void InitializeRenderScaleDropdown()
 	{
 		renderScaleDropdown.Clear();
 		foreach (int scale in _renderScaleOptions)
 			renderScaleDropdown.AddItem($"{scale}%");
-	}
-
-	private void InitializeUpscalerDropdown()
-	{
-		upscalerDropdown.Clear();
-		upscalerDropdown.AddItem("BILINEAR");
-		upscalerDropdown.AddItem("FSR 1.0");
-		upscalerDropdown.AddItem("FSR 2.2");
 	}
 
 	private void InitializePresetDropdown()
@@ -212,7 +203,9 @@ public partial class Graphics : Control
 		}
 
 		string vsync = videoSettings["vsync"].ToString().ToLowerInvariant();
-		vsyncDropdown.Selected = vsync switch { "enabled" or "true" => 1, "adaptive" => 2, _ => 0 };
+		// A saved "true" means enabled, as ConfigFileHandler.ParseVsyncMode reads it.
+		if (vsync == "true") vsync = "enabled";
+		vsyncDropdown.Selected = IndexOf(VsyncModes, vsync, "disabled");
 
 		// Without signals: the toggle handlers re-apply every video setting, and re-setting vsync
 		// rebuilds the swap chain, which flashes the screen.
@@ -221,18 +214,15 @@ public partial class Graphics : Control
 		ssaoCheck.SetPressedNoSignal(videoSettings["ssao"].AsBool());
 		volumetricFogCheck.SetPressedNoSignal(videoSettings["volumetric_fog"].AsBool());
 
-		string mode = videoSettings["mode"].ToString();
-		modeDropdown.Selected = mode switch { "windowed" => 0, "borderless" => 1, _ => 2 };
+		modeDropdown.Selected = IndexOf(Modes, videoSettings["mode"].ToString(), "fullscreen");
 
-		string msaa = videoSettings["msaa"].ToString();
-		msaaDropdown.Selected = msaa switch { "2x" => 1, "4x" => 2, "8x" => 3, _ => 0 };
+		msaaDropdown.Selected = IndexOf(MsaaLevels, videoSettings["msaa"].ToString(), "disabled");
 
 		int scale = (int)videoSettings["render_scale"];
 		int scaleIndex = Array.IndexOf(_renderScaleOptions, scale);
 		renderScaleDropdown.Selected = scaleIndex >= 0 ? scaleIndex : 0;
 
-		string upscaler = videoSettings["upscaler"].ToString();
-		upscalerDropdown.Selected = upscaler switch { "fsr1" => 1, "fsr2" => 2, _ => 0 };
+		upscalerDropdown.Selected = IndexOf(Upscalers, videoSettings["upscaler"].ToString(), "bilinear");
 
 		fpsMeterCheck.ButtonPressed = _configHandler.GetShowFpsMeter();
 		shipModelCheck.ButtonPressed = _configHandler.GetShowShipModel();
@@ -277,7 +267,7 @@ public partial class Graphics : Control
 	// The window resolution only takes effect in windowed mode.
 	private void UpdateResolutionEnabled()
 	{
-		bool windowed = modeDropdown.Selected == 0;
+		bool windowed = Modes[modeDropdown.Selected].Value == "windowed";
 		resolutionDropdown.Disabled = !windowed;
 		if (windowed)
 		{
@@ -293,14 +283,7 @@ public partial class Graphics : Control
 	private void SelectSavedResolution()
 	{
 		string res = _configHandler.LoadVideoSettings()["resolution"].ToString();
-		resolutionDropdown.Selected = res switch
-		{
-			"854x480"   => 0,
-			"1280x720"  => 1,
-			"2560x1440" => 3,
-			"3840x2160" => 4,
-			_           => 2
-		};
+		resolutionDropdown.Selected = IndexOf(Resolutions, res, "1920x1080");
 	}
 
 	private void UpdateFxaaEnabled()
@@ -312,8 +295,8 @@ public partial class Graphics : Control
 	// upscales, so at 100% it does nothing at all; FSR 2.2 still anti-aliases there.
 	private void UpdateUpscalerDependents()
 	{
-		taaCheck.Disabled = upscalerDropdown.Selected == 2;
-		upscalerDropdown.SetItemDisabled(1, _renderScaleOptions[renderScaleDropdown.Selected] == 100);
+		taaCheck.Disabled = IsFsr2Selected;
+		upscalerDropdown.SetItemDisabled(IndexOf(Upscalers, "fsr1"), _renderScaleOptions[renderScaleDropdown.Selected] == 100);
 	}
 
 	private void _on_fps_dropdown_item_selected(int index)
@@ -324,16 +307,14 @@ public partial class Graphics : Control
 
 	private void _on_mode_dropdown_item_selected(int index)
 	{
-		string mode = index switch { 0 => "windowed", 1 => "borderless", _ => "fullscreen" };
-		_configHandler.SaveVideoSettings("mode", mode);
+		_configHandler.SaveVideoSettings("mode", Modes[index].Value);
 		_configHandler.ApplyVideoSettings();
 		UpdateResolutionEnabled();
 	}
 
 	private void _on_vsync_dropdown_item_selected(int index)
 	{
-		string vsync = index switch { 1 => "enabled", 2 => "adaptive", _ => "disabled" };
-		_configHandler.SaveVideoSettings("vsync", vsync);
+		_configHandler.SaveVideoSettings("vsync", VsyncModes[index].Value);
 		_configHandler.ApplyVideoSettings();
 	}
 
@@ -353,24 +334,14 @@ public partial class Graphics : Control
 
 	private void _on_msaa_dropdown_item_selected(int index)
 	{
-		string msaaStr = index switch { 1 => "2x", 2 => "4x", 3 => "8x", _ => "disabled" };
-		_configHandler.SaveVideoSettings("msaa", msaaStr);
+		_configHandler.SaveVideoSettings("msaa", MsaaLevels[index].Value);
 		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
 	private void _on_resolution_dropdown_item_selected(int index)
 	{
-		string resStr = index switch
-		{
-			0 => "854x480",
-			1 => "1280x720",
-			2 => "1920x1080",
-			3 => "2560x1440",
-			4 => "3840x2160",
-			_ => "1920x1080"
-		};
-		_configHandler.SaveVideoSettings("resolution", resStr);
+		_configHandler.SaveVideoSettings("resolution", Resolutions[index].Value);
 		_configHandler.ApplyVideoSettings();
 	}
 
@@ -385,8 +356,7 @@ public partial class Graphics : Control
 
 	private void _on_upscaler_dropdown_item_selected(int index)
 	{
-		string upscaler = index switch { 1 => "fsr1", 2 => "fsr2", _ => "bilinear" };
-		_configHandler.SaveVideoSettings("upscaler", upscaler);
+		_configHandler.SaveVideoSettings("upscaler", Upscalers[index].Value);
 		_configHandler.ApplyVideoSettings();
 		UpdateFxaaEnabled();
 		UpdateUpscalerDependents();

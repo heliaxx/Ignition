@@ -6,13 +6,13 @@ public partial class Orbit : CombatState
 {
     private float _orbitDirection = 1f; // 1 = right, -1 = left
     private float _directionChangeTimer = 0f;
-    private const float MIN_DIRECTION_CHANGE = 2f;
-    private const float MAX_DIRECTION_CHANGE = 5f;
+    private const float MinDirectionChange = 2f;
+    private const float MaxDirectionChange = 5f;
     // Slower turns tighter, which keeps the player in view at close range.
-    private const float THROTTLE = 0.7f;
-    private const float RADIUS_CORRECTION = 50f;
-    private const float MIN_ORBIT_TIME = 6f;
-    private const float MAX_ORBIT_TIME = 10f;
+    private const float Throttle = 0.7f;
+    private const float RadiusCorrection = 50f;
+    private const float MinOrbitTime = 6f;
+    private const float MaxOrbitTime = 10f;
     private float _orbitTimer;
 
     // Normal of the plane it circles in, fixed for the orbit so the circle holds still.
@@ -21,10 +21,10 @@ public partial class Orbit : CombatState
     public override void Enter()
     {
         if (Fighter == null) return;
-        Fighter.TargetThrottle = THROTTLE;
+        Fighter.TargetThrottle = Throttle;
         _orbitDirection = 1f;
-        _orbitTimer = (float)GD.RandRange(MIN_ORBIT_TIME, MAX_ORBIT_TIME);
-        _directionChangeTimer = (float)GD.RandRange(MIN_DIRECTION_CHANGE, MAX_DIRECTION_CHANGE);
+        _orbitTimer = (float)GD.RandRange(MinOrbitTime, MaxOrbitTime);
+        _directionChangeTimer = (float)GD.RandRange(MinDirectionChange, MaxDirectionChange);
         Fighter.SetLaserFiring(false);
         PickAxis();
     }
@@ -49,7 +49,7 @@ public partial class Orbit : CombatState
         if (_directionChangeTimer <= 0f)
         {
             _orbitDirection = -_orbitDirection;
-            _directionChangeTimer = (float)GD.RandRange(MIN_DIRECTION_CHANGE, MAX_DIRECTION_CHANGE);
+            _directionChangeTimer = (float)GD.RandRange(MinDirectionChange, MaxDirectionChange);
         }
 
         Vector3 radial = -Fighter.ToPlayerVector() / distance;
@@ -58,7 +58,7 @@ public partial class Orbit : CombatState
         else PickAxis();
 
         Vector3 tangent = _axis.Cross(radial) * _orbitDirection;
-        float correction = Mathf.Clamp((Fighter.OrbitDistance - distance) / RADIUS_CORRECTION, -1f, 1f);
+        float correction = Mathf.Clamp((Fighter.OrbitDistance - distance) / RadiusCorrection, -1f, 1f);
         // Carried along with the player too, so the circle stays centred on them.
         Vector3 direction = tangent + radial * correction + Fighter.GetPlayerVelocity() / Fighter.Speed;
 

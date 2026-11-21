@@ -4,7 +4,7 @@ using System.Linq;
 
 public partial class PlayerShip : CharacterBody3D, IDamageable
 {
-	private const float MOUSE_SENSITIVITY = 0.18f;
+	private const float MouseSensitivity = 0.18f;
 
 	[ExportGroup("Flight")]
 	[Export] public float MaxSpeed = 200.0f;
@@ -49,7 +49,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	private float _aimTargetPitch = 0.0f;
 	private float _aimYaw = 0.0f;
 	private float _aimPitch = 0.0f;
-	private const float AIM_RESPONSIVENESS = 18.0f;
+	private const float AimResponsiveness = 18.0f;
 
 	private Vector2 _widgetCursor = Vector2.Zero;
 	private bool _widgetCursorInitialized = false;
@@ -229,7 +229,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 	private void ApplyViewSettings()
 	{
-		var cfg = GetTree().Root.GetNodeOrNull<ConfigFileHandler>("/root/ConfigFileHandler");
+		ConfigFileHandler cfg = ConfigFileHandler.Instance;
 		if (cfg == null) return;
 
 		// Photo mode clears this machine's own view; other players' ships stay visible.
@@ -668,12 +668,12 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		{
 			// Curved on the distance, not per axis, so a diagonal offset keeps its direction.
 			Vector2 shaped = norm * Mathf.Pow(mag, AimPowerCurve - 1.0f);
-			_aimTargetYaw = -Mathf.Clamp(shaped.X, -1.0f, 1.0f) * MOUSE_SENSITIVITY;
-			_aimTargetPitch = Mathf.Clamp(-shaped.Y, -1.0f, 1.0f) * MOUSE_SENSITIVITY;
+			_aimTargetYaw = -Mathf.Clamp(shaped.X, -1.0f, 1.0f) * MouseSensitivity;
+			_aimTargetPitch = Mathf.Clamp(-shaped.Y, -1.0f, 1.0f) * MouseSensitivity;
 		}
 
-		_aimYaw = Mathf.Lerp(_aimYaw, _aimTargetYaw, AIM_RESPONSIVENESS * delta);
-		_aimPitch = Mathf.Lerp(_aimPitch, _aimTargetPitch, AIM_RESPONSIVENESS * delta);
+		_aimYaw = Mathf.Lerp(_aimYaw, _aimTargetYaw, AimResponsiveness * delta);
+		_aimPitch = Mathf.Lerp(_aimPitch, _aimTargetPitch, AimResponsiveness * delta);
 
 		// Only the result is intent; sensitivity and smoothing stay local.
 		input.Pitch = _aimPitch;

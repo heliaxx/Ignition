@@ -39,14 +39,9 @@ public partial class LevelSkirmish : BaseLevel
 		UpdateTimeHUD();
 		UpdateBestTimeHUD();
 
-		// Setup click sound
-		_clickSound = new AudioStreamPlayer();
-		_clickSound.Bus = "SFX";
-		AddChild(_clickSound);
-		_clickSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/click_sound_menu2.mp3");
-
-		// Setup end screen buttons
 		_endScreen = GetNode<ColorRect>("EndScreenLayer/EndScreen");
+		// Under the end screen, which keeps running while the level is paused behind it.
+		_clickSound = MenuUtils.AttachButtonSounds(_endScreen);
 		var mainMenuButton = _endScreen.GetNode<Button>("VBoxContainer/MainMenuButton");
 		var freeRoamButton = _endScreen.GetNode<Button>("VBoxContainer/FreeRoamButton");
 		_resultLabel = _endScreen.GetNode<Label>("VBoxContainer/CompletionLabel");
@@ -58,10 +53,8 @@ public partial class LevelSkirmish : BaseLevel
 			GetTree().Paused = false;
 			GetTree().ReloadCurrentScene();
 		};
-		_restartButton.MouseEntered += () => _clickSound.Play();
 
 		mainMenuButton.Pressed += () => { _clickSound.Play(); GetTree().ChangeSceneToFile("res://Scenes/UI/Menus/MainMenu.tscn"); };
-		mainMenuButton.MouseEntered += () => _clickSound.Play();
 
 		freeRoamButton.Pressed += () => 
 		{ 
@@ -70,7 +63,6 @@ public partial class LevelSkirmish : BaseLevel
 			GetTree().Paused = false;
 			Input.MouseMode = Input.MouseModeEnum.Captured;
 		};
-		freeRoamButton.MouseEntered += () => _clickSound.Play();
 
 		SpawnEnemies();
 	}

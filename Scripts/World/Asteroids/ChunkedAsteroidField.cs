@@ -14,8 +14,6 @@ public partial class ChunkedAsteroidField : Node3D
         "res://Scenes/World/Asteroids/AsteroidB.tscn"
     };
 
-    #region Exports
-
     [ExportGroup("Chunk Settings")]
     [Export]
     public float ChunkSize = 800f;
@@ -81,9 +79,6 @@ public partial class ChunkedAsteroidField : Node3D
     [Export(PropertyHint.Range, "1,32,1")]
     public int AsyncApplyPerFrame = 6; // Max pre-computed chunks applied to scene per frame (higher = faster fill, more CPU on apply)
 
-    #endregion
-
-    // Multiple asteroid variants
     private Mesh[] _asteroidMeshes;
     private Material[] _asteroidMaterials;
     private Shape3D[] _collisionShapes;
@@ -115,7 +110,6 @@ public partial class ChunkedAsteroidField : Node3D
 
     private readonly Dictionary<ulong, AsteroidSlot> _slots = new();
 
-    // Player reference
     private Node3D _player;
     private Vector3I _lastPlayerChunk;
 
@@ -163,7 +157,6 @@ public partial class ChunkedAsteroidField : Node3D
 
     public override void _Ready()
     {
-        // Generate random seed if not set
         if (WorldSeed == 0)
         {
             GD.Randomize();
@@ -173,7 +166,6 @@ public partial class ChunkedAsteroidField : Node3D
         AddToGroup("asteroid_field");
         LoadAsteroidMeshes();
 
-        // Find player - adjust path as needed
         _player = GetTree().GetFirstNodeInGroup("Player") as Node3D;
         if (_player == null)
         {
@@ -859,7 +851,7 @@ public partial class ChunkedAsteroidField : Node3D
             collisionShape.Position = a.Position;
             collisionShape.Basis = MakeBasis(a.Rotation, 1f);
             collisionShape.Scale = new Vector3(a.Scale, a.Scale, a.Scale);
-            collisionShape.SetMeta("asteroid_id", (long)a.Id);
+            collisionShape.SetMeta(AsteroidBody.IdMeta, (long)a.Id);
             collisionBody.AddChild(collisionShape);
         }
 
@@ -895,8 +887,6 @@ public partial class ChunkedAsteroidField : Node3D
             }
         }
     }
-
-    // Gradual chunk loading (async)
 
     // Per frame: apply up to AsyncApplyPerFrame finished chunks from the worker
     // queue, then dispatch the remaining queued coords to background tasks.

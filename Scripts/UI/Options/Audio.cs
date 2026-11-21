@@ -28,15 +28,6 @@ public partial class Audio : Control
         MenuUtils.AttachButtonSounds(this);
     }
 
-    public override void _Input(InputEvent @event)
-    {
-        if (@event.IsActionPressed("menu"))
-        {
-            GetViewport().SetInputAsHandled();
-            _on_back_btn_pressed();
-        }
-    }
-
     private void LoadSettingsIntoUi()
     {
         var audioSettings = ConfigFileHandler.Instance.LoadAudioSettings();

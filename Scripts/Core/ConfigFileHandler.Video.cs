@@ -33,21 +33,9 @@ public partial class ConfigFileHandler
 
 	public void ResetVideoSettings()
 	{
-		_config.SetValue("video", "fps",             DefaultFps);
-		_config.SetValue("video", "mode",            DefaultMode);
-		_config.SetValue("video", "vsync",           DefaultVsync);
-		_config.SetValue("video", "fxaa",            DefaultFxaa);
-		_config.SetValue("video", "taa",             DefaultTaa);
-		_config.SetValue("video", "msaa",            DefaultMsaa);
-		_config.SetValue("video", "resolution",      DefaultResolution);
-		_config.SetValue("video", "render_scale",    DefaultRenderScale);
-		_config.SetValue("video", "upscaler",        DefaultUpscaler);
-		_config.SetValue("video", "show_fps_meter",  DefaultShowFpsMeter);
-		_config.SetValue("video", "show_ship_model", DefaultShowShipModel);
-		_config.SetValue("video", "cockpit_fov",     DefaultCockpitFov);
-		_config.SetValue("video", "ssao",            DefaultSsao);
-		_config.SetValue("video", "volumetric_fog",  DefaultVolumetricFog);
-		_config.Save(SETTINGS_FILE_PATH);
+		ClearSection("video");
+		EnsureVideoDefaults();
+		_config.Save(SettingsFilePath);
 		ApplyVideoSettings();
 	}
 
@@ -74,28 +62,20 @@ public partial class ConfigFileHandler
 
 	private void EnsureVideoDefaults()
 	{
-		bool changed = false;
-		void Ensure(string key, Variant value)
-		{
-			if (_config.HasSectionKey("video", key)) return;
-			_config.SetValue("video", key, value);
-			changed = true;
-		}
-		Ensure("fps",             DefaultFps);
-		Ensure("mode",            DefaultMode);
-		Ensure("vsync",           DefaultVsync);
-		Ensure("fxaa",            DefaultFxaa);
-		Ensure("taa",             DefaultTaa);
-		Ensure("msaa",            DefaultMsaa);
-		Ensure("resolution",      DefaultResolution);
-		Ensure("render_scale",    DefaultRenderScale);
-		Ensure("upscaler",        DefaultUpscaler);
-		Ensure("show_fps_meter",  DefaultShowFpsMeter);
-		Ensure("show_ship_model", DefaultShowShipModel);
-		Ensure("cockpit_fov",     DefaultCockpitFov);
-		Ensure("ssao",            DefaultSsao);
-		Ensure("volumetric_fog",  DefaultVolumetricFog);
-		if (changed) _config.Save(SETTINGS_FILE_PATH);
+		AddMissing("video", "fps", DefaultFps);
+		AddMissing("video", "mode", DefaultMode);
+		AddMissing("video", "vsync", DefaultVsync);
+		AddMissing("video", "fxaa", DefaultFxaa);
+		AddMissing("video", "taa", DefaultTaa);
+		AddMissing("video", "msaa", DefaultMsaa);
+		AddMissing("video", "resolution", DefaultResolution);
+		AddMissing("video", "render_scale", DefaultRenderScale);
+		AddMissing("video", "upscaler", DefaultUpscaler);
+		AddMissing("video", "show_fps_meter", DefaultShowFpsMeter);
+		AddMissing("video", "show_ship_model", DefaultShowShipModel);
+		AddMissing("video", "cockpit_fov", DefaultCockpitFov);
+		AddMissing("video", "ssao", DefaultSsao);
+		AddMissing("video", "volumetric_fog", DefaultVolumetricFog);
 	}
 
 	public static DisplayServer.VSyncMode ParseVsyncMode(string value) => value.ToLowerInvariant() switch
@@ -105,14 +85,14 @@ public partial class ConfigFileHandler
 		_                   => DisplayServer.VSyncMode.Disabled,
 	};
 
-	public static Vector2I ParseResolution(string value) => value switch
+	// "1920x1080" as a size; anything unreadable gives the default 1920x1080.
+	public static Vector2I ParseResolution(string value)
 	{
-		"854x480"   => new Vector2I(854,  480),
-		"1280x720"  => new Vector2I(1280, 720),
-		"2560x1440" => new Vector2I(2560, 1440),
-		"3840x2160" => new Vector2I(3840, 2160),
-		_           => new Vector2I(1920, 1080),
-	};
+		string[] parts = value.Split('x');
+		if (parts.Length == 2 && int.TryParse(parts[0], out int width) && int.TryParse(parts[1], out int height))
+			return new Vector2I(width, height);
+		return new Vector2I(1920, 1080);
+	}
 
 	// FXAA is off whatever the setting says, as of the last ApplyVideoSettings.
 	public bool FxaaBlocked { get; private set; }

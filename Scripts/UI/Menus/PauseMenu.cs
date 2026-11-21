@@ -9,9 +9,6 @@ public partial class PauseMenu : ColorRect
 	[Export] private Button quitButton;
 	[Export] private Button mainMenuButton;
 
-	private AudioStreamPlayer _hoverSound;
-	private AudioStreamPlayer _clickSound;
-
 	private PlayerShip LocalShip => (GetTree().CurrentScene as BaseLevel)?.LocalShip;
 
 	public override void _Ready()
@@ -28,15 +25,7 @@ public partial class PauseMenu : ColorRect
 			return;
 		}
 
-		_hoverSound = new AudioStreamPlayer();
-		_hoverSound.Bus = "SFX";
-		AddChild(_hoverSound);
-		_hoverSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/hover_menu_sound.mp3");
-
-		_clickSound = new AudioStreamPlayer();
-		_clickSound.Bus = "SFX";
-		AddChild(_clickSound);
-		_clickSound.Stream = (AudioStream)GD.Load("res://Imports/Sounds/click_sound_menu2.mp3");
+		MenuUtils.AttachButtonSounds(this);
 
 		continueButton.Pressed += () => Unpause();
 		optionsButton.Pressed += () =>
@@ -46,11 +35,6 @@ public partial class PauseMenu : ColorRect
 		};
 		quitButton.Pressed += () => GetTree().Quit();
 		mainMenuButton.Pressed += () => OnMainMenuButtonPressed();
-
-		continueButton.MouseEntered += Click;
-		optionsButton.MouseEntered += Click;
-		quitButton.MouseEntered += Click;
-		mainMenuButton.MouseEntered += Click;
 
 		Unpause();
 	}
@@ -104,10 +88,5 @@ public partial class PauseMenu : ColorRect
 			else
 				Pause();
 		}
-	}
-
-	private void Click()
-	{
-		_clickSound.Play();
 	}
 }

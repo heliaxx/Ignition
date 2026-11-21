@@ -6,6 +6,8 @@ public enum GimbalTargetType { Enemy, Ally, Powerup }
 // group on ready, uses its parent as owner, and forwards the parent's Died signal.
 public partial class GimbalTarget : Node3D
 {
+	public const string Group = "gimbal_targets";
+
 	[Export] public GimbalTargetType TargetType = GimbalTargetType.Enemy;
 
 	// How allies and enemies show on the radar and HUD.
@@ -26,7 +28,7 @@ public partial class GimbalTarget : Node3D
 
 	public override void _Ready()
 	{
-		AddToGroup("gimbal_targets");
+		AddToGroup(Group);
 		_owner = GetParentOrNull<Node3D>();
 		_ownerShield = _owner?.GetNodeOrNull<ShieldComponent>("ShieldComponent");
 

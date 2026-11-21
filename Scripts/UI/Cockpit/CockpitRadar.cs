@@ -69,13 +69,13 @@ public partial class CockpitRadar : Node3D
 		DrawMapCenterMarker(center, radius, size);
 
 		var contacts = new List<(Vector3 Local, Color Color, bool IsMissile, bool IsLocked)>();
-		foreach (Node node in GetTree().GetNodesInGroup("gimbal_targets"))
+		foreach (Node node in GetTree().GetNodesInGroup(GimbalTarget.Group))
 		{
 			if (node is not GimbalTarget gt || !gt.IsValid() || gt.TargetOwner == _ship) continue;
 			contacts.Add((ToShip(gt.GlobalPosition), gt.TargetType == GimbalTargetType.Ally ? Ally : Enemy,
 				false, gt == _ship.LockedTarget));
 		}
-		foreach (Node node in GetTree().GetNodesInGroup("missiles"))
+		foreach (Node node in GetTree().GetNodesInGroup(FlightModelMissile.Group))
 		{
 			if (node is not FlightModelMissile m || m.Exploded || m.Source == _ship) continue;
 			contacts.Add((ToShip(m.GlobalPosition), Missile, true, false));

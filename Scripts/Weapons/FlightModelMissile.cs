@@ -6,6 +6,8 @@ using System.Collections.Generic;
 // the IDamageable it hits, with a proximity fuse and an arming delay.
 public partial class FlightModelMissile : RigidBody3D
 {
+	public const string Group = "missiles";
+
 	[ExportGroup("Debug")]
 	[Export] public bool ShowAllThrusters = false;
 	[Export] public bool UnlimitedFuel = false;
@@ -84,7 +86,7 @@ public partial class FlightModelMissile : RigidBody3D
 
 	public override void _Ready()
 	{
-		AddToGroup("missiles");
+		AddToGroup(Group);
 		_thrustForward = GetNode<MissileThruster>("ThrustEffect");
 		_thrustDown = GetNode<MissileThruster>("ThrustEffect2");
 		_thrustUp = GetNode<MissileThruster>("ThrustEffect5");
@@ -516,27 +518,17 @@ public partial class FlightModelMissile : RigidBody3D
 		GetNodeOrNull<Node3D>("BurnGlow")?.Hide();
 	}
 
-	// Resolves which CollisionShape3D of a StaticBody3D was hit, from a physics
-	// shape index. Asteroids route damage by the hit shape's metadata.
-	private static CollisionShape3D ResolveHitShape(Node3D collider, int shapeIndex)
-	{
-		if (collider is not StaticBody3D body)
-			return null;
-		uint ownerId = body.ShapeFindOwner(shapeIndex);
-		return body.ShapeOwnerGetOwner(ownerId) as CollisionShape3D;
-	}
-
 	private void OnImpactcheckBodyHit(Node3D collider)
 	{
 		CollisionShape3D hitShape = null;
 		if (_collisionCheck.GetCollisionCount() > 0)
-			hitShape = ResolveHitShape(collider, _collisionCheck.GetColliderShape(0));
+			hitShape = AsteroidBody.HitShape(collider, _collisionCheck.GetColliderShape(0));
 		MissileImpact(collider, hitShape);
 	}
 
 	private void OnBodyShapeEntered(Rid bodyRid, Node body, long bodyShapeIndex, long localShapeIndex)
 	{
 		var collider = body as Node3D;
-		MissileImpact(collider, ResolveHitShape(collider, (int)bodyShapeIndex));
+		MissileImpact(collider, AsteroidBody.HitShape(collider, bodyShapeIndex));
 	}
 }

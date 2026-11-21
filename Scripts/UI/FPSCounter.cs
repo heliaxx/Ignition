@@ -13,8 +13,7 @@ public partial class FPSCounter : Label
 
     private void LoadSettings()
     {
-        var cfh = GetTree().Root.GetNodeOrNull<ConfigFileHandler>("/root/ConfigFileHandler");
-        Visible = cfh?.GetShowFpsMeter() ?? true;
+        Visible = ConfigFileHandler.Instance?.GetShowFpsMeter() ?? true;
     }
 
     public override void _Process(double delta)

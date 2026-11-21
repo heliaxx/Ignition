@@ -4,9 +4,9 @@ using System.Collections.Generic;
 
 public partial class LevelWave : BaseLevel
 {
-	private const int POOL_SIZE = 20;
-	private const float SPAWN_MIN_DISTANCE = 150f;
-	private const float SPAWN_MAX_DISTANCE = 300f;
+	private const int EnemyPoolSize = 20;
+	private const float SpawnMinDistance = 150f;
+	private const float SpawnMaxDistance = 300f;
 
 	private EnemySpawner _spawner;
 	private int _killCount    = 0;
@@ -34,7 +34,7 @@ public partial class LevelWave : BaseLevel
 		{
 			EnemyScene  = GD.Load<PackedScene>("res://Scenes/Ships/BengalFighter.tscn"),
 			PortalScene = GD.Load<PackedScene>("res://Scenes/World/Portal.tscn"),
-			PoolSize    = POOL_SIZE
+			PoolSize    = EnemyPoolSize
 		};
 		_spawner.Initialize(NavigationRegion);
 		_spawner.EnemyDied += OnEnemyDied;
@@ -58,7 +58,7 @@ public partial class LevelWave : BaseLevel
 			(float)GD.Randf() * 2f - 1f,
 			(float)GD.Randf() * 2f - 1f
 		).Normalized();
-		float dist = (float)GD.RandRange(SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE);
+		float dist = (float)GD.RandRange(SpawnMinDistance, SpawnMaxDistance);
 		_spawner.SpawnViaPortal(Player.GlobalPosition + dir * dist, Player);
 	}
 

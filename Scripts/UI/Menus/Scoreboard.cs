@@ -21,8 +21,6 @@ public partial class Scoreboard : CanvasLayer
 	// A deathmatch has one table and TDM fits two on this width.
 	private const float SingleTableWidth = 1000f;
 
-	private static readonly Color Gold = new(0.894118f, 0.717647f, 0.337255f);
-
 	private static readonly (string Title, float Width)[] Columns =
 	{
 		("SCORE", 140f), ("KILLS", 110f), ("ASSISTS", 140f), ("DEATHS", 130f),
@@ -98,8 +96,8 @@ public partial class Scoreboard : CanvasLayer
 		if (MatchManager.Instance.IsTeamMatch)
 		{
 			int mine = MatchManager.Instance.TeamOf(LocalId);
-			if (winnerId == Teams.None) ShowFinal("DRAW", Gold);
-			else if (winnerId == mine) ShowFinal("VICTORY", Gold);
+			if (winnerId == Teams.None) ShowFinal("DRAW", HudColors.Gold);
+			else if (winnerId == mine) ShowFinal("VICTORY", HudColors.Gold);
 			else ShowFinal("DEFEAT", GimbalTarget.EnemyColor);
 			return;
 		}
@@ -108,14 +106,14 @@ public partial class Scoreboard : CanvasLayer
 		if (winnerId == LocalId) title = "VICTORY";
 		else if (winnerId == Participants.None) title = "MATCH OVER";
 		else title = $"{Participants.NameOf(winnerId).ToUpperInvariant()} WINS";
-		ShowFinal(title, Gold);
+		ShowFinal(title, HudColors.Gold);
 	}
 
 	// The host is gone: a running match ends with the reason as its title, a finished one keeps
 	// its result. Either way there is no lobby left to go back to.
 	private void OnSessionLost(string reason)
 	{
-		if (!_final) ShowFinal(reason.ToUpperInvariant(), Gold);
+		if (!_final) ShowFinal(reason.ToUpperInvariant(), HudColors.Gold);
 		_leave.Text = "LEAVE";
 	}
 
@@ -156,7 +154,7 @@ public partial class Scoreboard : CanvasLayer
 
 		if (!MatchManager.Instance.IsTeamMatch)
 		{
-			VBoxContainer table = Table(ranked, me, Gold);
+			VBoxContainer table = Table(ranked, me, HudColors.Gold);
 			table.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
 			table.CustomMinimumSize = new Vector2(SingleTableWidth, 0);
 			_tables.AddChild(table);
@@ -167,7 +165,7 @@ public partial class Scoreboard : CanvasLayer
 		int mine = MatchManager.Instance.TeamOf(me);
 		foreach ((int team, string heading, Color color) in new[]
 		{
-			(mine, "YOUR TEAM", Gold),
+			(mine, "YOUR TEAM", HudColors.Gold),
 			(Teams.Other(mine), "ENEMY TEAM", GimbalTarget.EnemyColor),
 		})
 		{

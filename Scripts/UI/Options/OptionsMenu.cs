@@ -50,6 +50,16 @@ public partial class OptionsMenu : CanvasLayer
 		_screen.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 	}
 
+	// Esc closes the options from any tab. A screen that wants the key, as Controls does while
+	// rebinding, gets it first: _Input reaches children before their parent.
+	public override void _Input(InputEvent @event)
+	{
+		if (!@event.IsActionPressed("menu")) return;
+
+		GetViewport().SetInputAsHandled();
+		Close();
+	}
+
 	public void Close()
 	{
 		EventBus.EmitSettingsChanged();

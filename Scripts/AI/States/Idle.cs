@@ -7,11 +7,11 @@ public partial class Idle : CombatState
     private float _detectionRangeSquared;
     private float _maxWanderRadiusSquared;
     private ReturnToCenter _returnToCenter;
-    private const float THROTTLE = 0.6f;
+    private const float Throttle = 0.6f;
 
     public override void Enter()
     {
-        if (Fighter != null) Fighter.TargetThrottle = THROTTLE;
+        if (Fighter != null) Fighter.TargetThrottle = Throttle;
         float range = Fighter?.DetectionRange ?? 600f;
         _detectionRangeSquared = range * range;
         _maxWanderRadiusSquared = MaxWanderRadius * MaxWanderRadius;

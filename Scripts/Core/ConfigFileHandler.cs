@@ -4,72 +4,38 @@ using System.Collections.Generic;
 public partial class ConfigFileHandler : Node
 {
 	private ConfigFile _config = new ConfigFile();
-	private const string SETTINGS_FILE_PATH = "user://settings.ini";
+	private const string SettingsFilePath = "user://settings.ini";
 
 	public static ConfigFileHandler Instance;
 
 	public override void _Ready()
 	{
-		if (!FileAccess.FileExists(SETTINGS_FILE_PATH))
-		{
-			SetDefaultKeybindings();
-			SetDefaultVideoSettings();
-			SetDefaultAudioSettings();
-			SetDefaultControlSettings();
-			_config.Save(SETTINGS_FILE_PATH);
-		}
-		else
-		{
-			_config.Load(SETTINGS_FILE_PATH);
-		}
+		if (FileAccess.FileExists(SettingsFilePath))
+			_config.Load(SettingsFilePath);
 
+		// A first run, or a file from an older build, gets every missing setting at its default.
 		EnsureVideoDefaults();
 		EnsureAudioDefaults();
 		EnsureControlDefaults();
+		_config.Save(SettingsFilePath);
+
 		Instance = this;
 		GetTree().NodeAdded += OnNodeAdded;
 		ApplyVideoSettings();
 		ApplyKeybindings();
 	}
 
-	private void SetDefaultKeybindings()
+	private void AddMissing(string section, string key, Variant value)
 	{
-		foreach (var kvp in DefaultKeybindings)
-			_config.SetValue("keybinding", kvp.Key, kvp.Value);
+		if (!_config.HasSectionKey(section, key))
+			_config.SetValue(section, key, value);
 	}
 
-	private void SetDefaultVideoSettings()
+	// For a reset: only the defaults come back, so keys no current build writes are dropped too.
+	private void ClearSection(string section)
 	{
-		_config.SetValue("video", "fps",             DefaultFps);
-		_config.SetValue("video", "mode",            DefaultMode);
-		_config.SetValue("video", "vsync",           DefaultVsync);
-		_config.SetValue("video", "fxaa",            DefaultFxaa);
-		_config.SetValue("video", "taa",             DefaultTaa);
-		_config.SetValue("video", "msaa",            DefaultMsaa);
-		_config.SetValue("video", "resolution",      DefaultResolution);
-		_config.SetValue("video", "render_scale",    DefaultRenderScale);
-		_config.SetValue("video", "upscaler",        DefaultUpscaler);
-		_config.SetValue("video", "show_fps_meter",  DefaultShowFpsMeter);
-		_config.SetValue("video", "show_ship_model", DefaultShowShipModel);
-		_config.SetValue("video", "cockpit_fov",     DefaultCockpitFov);
-		_config.SetValue("video", "ssao",            DefaultSsao);
-		_config.SetValue("video", "volumetric_fog",  DefaultVolumetricFog);
-	}
-
-	private void SetDefaultAudioSettings()
-	{
-		_config.SetValue("audio", "general_volume", DefaultGeneralVolume);
-		_config.SetValue("audio", "music_volume",   DefaultMusicVolume);
-		_config.SetValue("audio", "sfx_volume",     DefaultSfxVolume);
-	}
-
-	private void SetDefaultControlSettings()
-	{
-		_config.SetValue("controls", "relative_mouse",    DefaultRelativeMouse);
-		_config.SetValue("controls", "aim_sensitivity",   DefaultAimSensitivity);
-		_config.SetValue("controls", "aim_power_curve",   DefaultAimPowerCurve);
-		_config.SetValue("controls", "aim_deadzone",      DefaultAimDeadzone);
-		_config.SetValue("controls", "auto_center_speed", DefaultAutoCenterSpeed);
+		if (_config.HasSection(section))
+			_config.EraseSection(section);
 	}
 
 	private Dictionary<string, Variant> LoadSection(string section)
@@ -87,6 +53,6 @@ public partial class ConfigFileHandler : Node
 	private void SaveKey(string section, string key, Variant value)
 	{
 		_config.SetValue(section, key, value);
-		_config.Save(SETTINGS_FILE_PATH);
+		_config.Save(SettingsFilePath);
 	}
 }

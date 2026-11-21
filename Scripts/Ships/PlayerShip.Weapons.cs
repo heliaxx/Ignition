@@ -130,13 +130,12 @@ public partial class PlayerShip
         if (_timeSinceLastMissile < MissileCooldown) return;
         if (_lockedTarget != null && IsInstanceValid(_lockedTarget) && !IsMissileLocked) return;
 
-        // Flight-model missile (physics-based, PN guidance).
         var instance = _missileScene.Instantiate<FlightModelMissile>();
         instance.Target = (_lockedTarget != null && IsInstanceValid(_lockedTarget)) ? _lockedTarget : null;
         instance.Damage = (float)GD.RandRange(MissileDamageMin, MissileDamageMax);
-        instance.InheritedVelocity = Velocity; // launch matching ship momentum
+        instance.InheritedVelocity = Velocity;
         instance.Source = this;
-        instance.IgnoreBody(this); // don't detonate on the launcher
+        instance.IgnoreBody(this);
 
         AddCollisionExceptionWith(instance);
         instance.TreeExited += () =>

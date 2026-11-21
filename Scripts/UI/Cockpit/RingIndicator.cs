@@ -4,7 +4,7 @@ using Godot;
 // pointing toward it while it is not. Second ring in order marked with different reticle.
 public partial class RingIndicator : Control
 {
-	[Export] public Color Color = new Color(0.894f, 0.718f, 0.337f, 0.9f); // theme orange
+	[Export] public Color Color = new Color(HudColors.Gold, 0.9f);
 	[Export] public float EdgeMargin = 60f;
 	[Export] public float MarkerSize = 64f;
 	[Export] public float ArrowSize = 40f;

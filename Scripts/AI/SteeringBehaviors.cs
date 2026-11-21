@@ -33,7 +33,6 @@ public static class SteeringBehaviors
         // Clamp look-ahead to prevent chasing ghosts
         lookAheadTime = Mathf.Min(lookAheadTime, 2.0f);
         
-        // Predict where the target will be
         Vector3 predictedPosition = targetPosition + targetVelocity * lookAheadTime;
         
         return Seek(position, predictedPosition, maxSpeed);
@@ -58,7 +57,6 @@ public static class SteeringBehaviors
     // Random drift force from a wander circle projected ahead of the agent.
     public static Vector3 Wander(Vector3 forward, float wanderStrength, float wanderRadius, ref float wanderAngle)
     {
-        // Gradually shift the wander angle
         wanderAngle += (GD.Randf() - 0.5f) * 0.5f;
         
         // Create a point on a circle in front of the agent
@@ -68,7 +66,6 @@ public static class SteeringBehaviors
         
         Vector3 up = right.Cross(forward).Normalized();
         
-        // Circle displacement
         Vector3 displacement = right * Mathf.Cos(wanderAngle) + up * Mathf.Sin(wanderAngle);
         displacement *= wanderRadius;
         
@@ -131,7 +128,6 @@ public static class SteeringBehaviors
             right = moveDir.Cross(Vector3.Forward).Normalized();
         Vector3 up = right.Cross(moveDir).Normalized();
 
-        // Fill pre-allocated ray directions array
         _rayDirections[0] = moveDir;                                                    // Center
         _rayDirections[1] = (moveDir + right * 0.7f).Normalized();                     // Right
         _rayDirections[2] = (moveDir - right * 0.7f).Normalized();                     // Left
@@ -146,10 +142,8 @@ public static class SteeringBehaviors
         int hitCount = 0;
         float closestDistSq = lookAheadDistance * lookAheadDistance;
 
-        // Reuse exclude array
         _excludeArray[0] = excludeRid;
 
-        // Reuse query object
         _rayQuery.CollisionMask = collisionMask;
         _rayQuery.Exclude = _excludeArray;
 
@@ -212,7 +206,6 @@ public static class SteeringBehaviors
 
         Vector3 newVelocity = currentVelocity + steeringForce * delta;
 
-        // Clamp to max speed
         if (newVelocity.LengthSquared() > maxSpeed * maxSpeed)
         {
             newVelocity = newVelocity.Normalized() * maxSpeed;

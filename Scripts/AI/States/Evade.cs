@@ -3,15 +3,15 @@ using Godot;
 public partial class Evade : CombatState
 {
     private float _evadeTimer = 0f;
-    private const float MIN_EVADE_TIME = 2f;
-    private const float MAX_EVADE_TIME = 3.5f;
-    private const float THROTTLE = 1.3f;
+    private const float MinEvadeTime = 2f;
+    private const float MaxEvadeTime = 3.5f;
+    private const float Throttle = 1.3f;
 
     public override void Enter()
     {
-        _evadeTimer = (float)GD.RandRange(MIN_EVADE_TIME, MAX_EVADE_TIME);
+        _evadeTimer = (float)GD.RandRange(MinEvadeTime, MaxEvadeTime);
         if (Fighter == null) return;
-        Fighter.TargetThrottle = THROTTLE;
+        Fighter.TargetThrottle = Throttle;
         Fighter.SetLaserFiring(false);
     }
 
@@ -39,7 +39,6 @@ public partial class Evade : CombatState
             return;
         }
 
-        // Evasive maneuvers
         Fighter.EvadePlayer(delta);
     }
 }

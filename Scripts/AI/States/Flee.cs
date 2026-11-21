@@ -4,16 +4,16 @@ using Godot;
 public partial class Flee : CombatState
 {
     private float _fleeTimer = 0f;
-    private const float MIN_FLEE_TIME = 3f;
-    private const float MAX_FLEE_TIME = 5f;
-    private const float THROTTLE = 1.4f;
+    private const float MinFleeTime = 3f;
+    private const float MaxFleeTime = 5f;
+    private const float Throttle = 1.4f;
 
     public override void Enter()
     {
-        _fleeTimer = (float)GD.RandRange(MIN_FLEE_TIME, MAX_FLEE_TIME);
+        _fleeTimer = (float)GD.RandRange(MinFleeTime, MaxFleeTime);
         if (Fighter == null) return;
         Fighter.HasFled = true;
-        Fighter.TargetThrottle = THROTTLE;
+        Fighter.TargetThrottle = Throttle;
         Fighter.SetLaserFiring(false);
     }
 

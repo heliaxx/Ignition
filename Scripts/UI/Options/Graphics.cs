@@ -198,9 +198,10 @@ public partial class Graphics : Control
 
 	private void LoadCurrentSettings()
 	{
+		// Every key is there: ConfigFileHandler fills in missing ones at startup.
 		var videoSettings = _configHandler.LoadVideoSettings();
 
-		int fps = videoSettings.ContainsKey("fps") ? (int)videoSettings["fps"] : 144;
+		int fps = (int)videoSettings["fps"];
 		for (int i = 0; i < _fpsOptions.Length; i++)
 		{
 			if ((_fpsOptions[i] ?? 0) == fps)
@@ -210,27 +211,27 @@ public partial class Graphics : Control
 			}
 		}
 
-		string vsync = videoSettings.ContainsKey("vsync") ? videoSettings["vsync"].ToString().ToLowerInvariant() : "disabled";
+		string vsync = videoSettings["vsync"].ToString().ToLowerInvariant();
 		vsyncDropdown.Selected = vsync switch { "enabled" or "true" => 1, "adaptive" => 2, _ => 0 };
 
 		// Without signals: the toggle handlers re-apply every video setting, and re-setting vsync
 		// rebuilds the swap chain, which flashes the screen.
-		fxaaCheck.SetPressedNoSignal(videoSettings.ContainsKey("fxaa") && (bool)videoSettings["fxaa"]);
-		taaCheck.SetPressedNoSignal(videoSettings.ContainsKey("taa") && (bool)videoSettings["taa"]);
+		fxaaCheck.SetPressedNoSignal(videoSettings["fxaa"].AsBool());
+		taaCheck.SetPressedNoSignal(videoSettings["taa"].AsBool());
 		ssaoCheck.SetPressedNoSignal(videoSettings["ssao"].AsBool());
 		volumetricFogCheck.SetPressedNoSignal(videoSettings["volumetric_fog"].AsBool());
 
-		string mode = videoSettings.ContainsKey("mode") ? videoSettings["mode"].ToString() : "fullscreen";
+		string mode = videoSettings["mode"].ToString();
 		modeDropdown.Selected = mode switch { "windowed" => 0, "borderless" => 1, _ => 2 };
 
-		string msaa = videoSettings.ContainsKey("msaa") ? videoSettings["msaa"].ToString() : "4x";
+		string msaa = videoSettings["msaa"].ToString();
 		msaaDropdown.Selected = msaa switch { "2x" => 1, "4x" => 2, "8x" => 3, _ => 0 };
 
-		int scale = videoSettings.ContainsKey("render_scale") ? (int)videoSettings["render_scale"] : 100;
+		int scale = (int)videoSettings["render_scale"];
 		int scaleIndex = Array.IndexOf(_renderScaleOptions, scale);
 		renderScaleDropdown.Selected = scaleIndex >= 0 ? scaleIndex : 0;
 
-		string upscaler = videoSettings.ContainsKey("upscaler") ? videoSettings["upscaler"].ToString() : "bilinear";
+		string upscaler = videoSettings["upscaler"].ToString();
 		upscalerDropdown.Selected = upscaler switch { "fsr1" => 1, "fsr2" => 2, _ => 0 };
 
 		fpsMeterCheck.ButtonPressed = _configHandler.GetShowFpsMeter();
@@ -291,8 +292,7 @@ public partial class Graphics : Control
 
 	private void SelectSavedResolution()
 	{
-		var videoSettings = _configHandler.LoadVideoSettings();
-		string res = videoSettings.ContainsKey("resolution") ? videoSettings["resolution"].ToString() : "1920x1080";
+		string res = _configHandler.LoadVideoSettings()["resolution"].ToString();
 		resolutionDropdown.Selected = res switch
 		{
 			"854x480"   => 0,

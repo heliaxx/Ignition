@@ -21,7 +21,7 @@ public partial class PveChallenges : Control
 			"Enemy fighters come in waves, each one bigger than the last. Hold out for as long as you can - every kill counts towards your score.",
 			() => $"TOP SCORE: {ConfigFileHandler.Instance.LoadWaveHighScore()} KILLS"),
 		new("SKIRMISH", "res://Scenes/Levels/LevelSkirmish.tscn",
-			"A squadron of fighters abushes you as you get closer to your home base. Destroy them all before your ammo runs out. The faster you get rid of them, the better.",
+			"A squadron of fighters ambushes you as you get closer to your home base. Destroy them all before your ammo runs out. The faster you get rid of them, the better.",
 			() => $"TOP SCORE: {SkirmishTime()}"),
 	};
 

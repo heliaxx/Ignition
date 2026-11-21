@@ -101,7 +101,6 @@ public partial class LevelDeathmatch : BaseLevel
 		}
 	}
 
-	// Puts a participant back in the arena. The level owns which ship a participant flies
 	// A player who left: their ship and any missile still flying for them go, their scoreboard
 	// row stays.
 	public void RemoveParticipant(int participantId)
@@ -111,6 +110,7 @@ public partial class LevelDeathmatch : BaseLevel
 		Participants.NodeOf(participantId)?.QueueFree();
 	}
 
+	// Puts a participant back in the arena. The level owns which ship a participant flies.
 	public void Respawn(int participantId, int spawnRoll)
 	{
 		if (Participants.NodeOf(participantId) is not PlayerShip ship) return;

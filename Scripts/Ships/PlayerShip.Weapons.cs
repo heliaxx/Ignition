@@ -24,8 +24,6 @@ public partial class PlayerShip
     [Export] public float GatlingEnergyPerShot = 1f;
 
     private GatlingWeapon[] _gatlings = Array.Empty<GatlingWeapon>();
-    private const float HitSoundGap = 0.0f;
-    private float _sinceHitSound = HitSoundGap;
 
     // A gatling lands many rounds a second and the impact rings on for a second, so they are spaced out.
     private const float StruckSoundGap = 0.12f;
@@ -41,9 +39,8 @@ public partial class PlayerShip
         // Friendly fire does no damage, so a hit of teammate isn't a confirmation.
         GimbalTarget marker = target.GetNodeOrNull<GimbalTarget>("GimbalTarget");
         if (marker != null && marker.IsAlly) return;
-        if (_hitSound == null || _sinceHitSound < HitSoundGap) return;
+        if (_hitSound == null) return;
 
-        _sinceHitSound = 0f;
         _hitSound.PitchScale = (float)GD.RandRange(0.8, 1.2);
         _hitSound.Play();
     }

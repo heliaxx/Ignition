@@ -150,15 +150,6 @@ public partial class PlayerShip
 		_missileLockTimer = 0f;
 	}
 
-	// Hidden when there is nothing to report: no target, or one without shield.
-	private void ShowTargetShield(float? fraction)
-	{
-		if (_targetShieldBar == null) return;
-
-		_targetShieldBar.Visible = fraction.HasValue && _showShip;
-		_targetShieldBar.SetFraction(fraction);
-	}
-
 	private void UpdateTargetHUD(float delta)
 	{
 		// Validate target is still alive and in range
@@ -179,7 +170,7 @@ public partial class PlayerShip
 		if (_lockedTarget == null)
 		{
 			_targetHealthBar?.SetFraction(null);
-			ShowTargetShield(null);
+			_targetShieldBar?.SetFraction(null);
 			if (_targetNameReadout != null) _targetNameReadout.Value = "---";
 			if (_targetDistReadout != null) _targetDistReadout.Value = "---";
 			return;
@@ -207,7 +198,7 @@ public partial class PlayerShip
 		_targetHealthBar?.SetFraction(_lockedTarget.HasHealthData()
 			? _lockedTarget.GetCurrentHealth() / _lockedTarget.GetMaxHealth()
 			: null);
-		ShowTargetShield(_lockedTarget.GetShieldFraction());
+		_targetShieldBar?.SetFraction(_lockedTarget.GetShieldFraction());
 	}
 
 	private bool IsInTargetingCone(GimbalTarget target)

@@ -116,17 +116,18 @@ public partial class Controls : Control
 
 	private void LoadMouseSettings()
 	{
+		// Every key is there: ConfigFileHandler fills in missing ones at startup.
 		var settings = ConfigFileHandler.Instance.LoadControlSettings();
 
-		_aimSensitivitySlider.Value = settings.ContainsKey("aim_sensitivity") ? settings["aim_sensitivity"].AsSingle() : 0.5f;
-		_aimDeadzoneSlider.Value = settings.ContainsKey("aim_deadzone") ? settings["aim_deadzone"].AsSingle() : 0.05f;
-		_aimPowerCurveSlider.Value = settings.ContainsKey("aim_power_curve") ? settings["aim_power_curve"].AsSingle() : 2.0f;
-		_autoCenterSpeedSlider.Value = settings.ContainsKey("auto_center_speed") ? settings["auto_center_speed"].AsSingle() : 8.0f;
-		_aimWidgetCheck.ButtonPressed = !settings.ContainsKey("show_aim_widget") || settings["show_aim_widget"].AsBool();
-		_vectorIndicatorCheck.ButtonPressed = settings.ContainsKey("show_vector_indicator") && settings["show_vector_indicator"].AsBool();
-		bool partial = settings.ContainsKey("toggle_partial") && settings["toggle_partial"].AsBool();
+		_aimSensitivitySlider.Value = settings["aim_sensitivity"].AsSingle();
+		_aimDeadzoneSlider.Value = settings["aim_deadzone"].AsSingle();
+		_aimPowerCurveSlider.Value = settings["aim_power_curve"].AsSingle();
+		_autoCenterSpeedSlider.Value = settings["auto_center_speed"].AsSingle();
+		_aimWidgetCheck.ButtonPressed = settings["show_aim_widget"].AsBool();
+		_vectorIndicatorCheck.ButtonPressed = settings["show_vector_indicator"].AsBool();
+		bool partial = settings["toggle_partial"].AsBool();
 		_flightAssistToggleDropdown.Select(partial ? FlightAssistTogglePartial : FlightAssistToggleOff);
-		bool throttleMode = settings.ContainsKey("throttle_mode") && settings["throttle_mode"].AsBool();
+		bool throttleMode = settings["throttle_mode"].AsBool();
 		_flightAssistModeDropdown.Select(throttleMode ? FlightAssistModeThrottle : FlightAssistModeThrust);
 
 		UpdateMouseSettingsUi();

@@ -464,7 +464,7 @@ public partial class FlightModelMissile : RigidBody3D
 			}
 			switch (Mathf.Sign(direction.Y))
 			{
-				case 1: _thrustLeft.How(); _thrustRightAft.How(); _thrustLeft.Hide(); break;
+				case 1: _thrustLeft.How(); _thrustRightAft.How(); _thrustRight.Hide(); break;
 				case -1: _thrustRight.How(); _thrustLeftAft.How(); _thrustLeft.Hide(); break;
 			}
 		}
@@ -513,8 +513,7 @@ public partial class FlightModelMissile : RigidBody3D
 		Burnout();
 		GetNode<Node3D>("missile final_001").Hide();
 		GetNode<Node3D>("Text_008").Hide();
-		GetNode<Node3D>("Text_008").Hide();
-		GetNodeOrNull<Node3D>("BurnGlow").Hide();
+		GetNodeOrNull<Node3D>("BurnGlow")?.Hide();
 	}
 
 	// Resolves which CollisionShape3D of a StaticBody3D was hit, from a physics

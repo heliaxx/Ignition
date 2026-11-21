@@ -240,7 +240,8 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		foreach (string nodeName in new[]
 		{
 			"HealthBar", "SpeedBar", "AmmoReadout",
-			"MissilesReadout", "TargetNameReadout", "TargetDistReadout", "TargetHealthBar", "Radar", "ShieldBar", "PowerDisplay"
+			"MissilesReadout", "TargetNameReadout", "TargetDistReadout",
+			"TargetHealthBar", "TargetShieldBar", "Radar", "ShieldBar", "PowerDisplay"
 		})
 			GetNodeOrNull<Node3D>(nodeName)?.SetVisible(_showShip);
 
@@ -452,7 +453,6 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 			return;
 		}
 
-		_sinceHitSound += (float)delta;
 		_sinceStruckSound += (float)delta;
 		_sinceRamSound += (float)delta;
 		UpdateEngineSound((float)delta);

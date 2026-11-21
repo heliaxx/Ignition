@@ -31,6 +31,7 @@ public partial class LevelRush : BaseLevel
 
 	private float _score = 0f;
 	private long _highScore = 0;
+	private long _savedHighScore = 0;
 	private float _gameTime = 0f;
 
 	private Label _scoreLabel;
@@ -58,8 +59,10 @@ public partial class LevelRush : BaseLevel
 		_field = GetNodeOrNull<ChunkedAsteroidField>("ChunkedAsteroidField");
 
 		_highScore = ConfigFileHandler.Instance?.LoadRushHighScore() ?? 0;
+		_savedHighScore = _highScore;
 
 		_playerHealth = PlayerShip.GetNode<HullComponent>("HullComponent");
+		WirePlayerDeath(SaveHighScore);
 
 		var ringScene = GD.Load<PackedScene>("res://Scenes/World/Ring.tscn");
 		for (int i = 0; i < RingsAhead; i++)
@@ -93,15 +96,23 @@ public partial class LevelRush : BaseLevel
 
 		_score += SpeedModifier() * ScoreRatePerSecond * ScoreMultiplier * dt;
 
-		long scoreInt = (long)_score;
-		if (scoreInt > _highScore)
-		{
-			_highScore = scoreInt;
-			ConfigFileHandler.Instance?.SaveRushHighScore(_highScore);
-		}
+		if ((long)_score > _highScore)
+			_highScore = (long)_score;
 
 		CheckNextRing();
 		UpdateHUD();
+	}
+
+	// Leaving covers the menu, a restart and quitting the game.
+	public override void _ExitTree() => SaveHighScore();
+
+	// Saved when the run ends rather than every frame the record grows: each save rewrites the settings file.
+	private void SaveHighScore()
+	{
+		if (_highScore <= _savedHighScore) return;
+
+		ConfigFileHandler.Instance?.SaveRushHighScore(_highScore);
+		_savedHighScore = _highScore;
 	}
 
 	// SpeedModifierAtRest when still, 1 at max speed, SpeedModifierAtBoost at full boost speed.

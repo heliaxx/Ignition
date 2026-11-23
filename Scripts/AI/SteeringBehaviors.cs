@@ -1,5 +1,4 @@
 using Godot;
-using System;
 
 // Craig Reynolds steering behaviors. Each method returns a desired velocity, or a nudge to add
 // to one; ApplySteering turns the sum into a steering force.
@@ -94,16 +93,9 @@ public static class SteeringBehaviors
     }
 
     // Pre-allocated arrays to avoid per-frame GC allocations
-    [ThreadStatic] private static Vector3[] _rayDirections;
-    [ThreadStatic] private static Godot.Collections.Array<Rid> _excludeArray;
-    [ThreadStatic] private static PhysicsRayQueryParameters3D _rayQuery;
-
-    private static void EnsureRayBuffers()
-    {
-        _rayDirections ??= new Vector3[9];
-        _excludeArray ??= new Godot.Collections.Array<Rid> { default };
-        _rayQuery ??= new PhysicsRayQueryParameters3D();
-    }
+    private static readonly Vector3[] _rayDirections = new Vector3[9];
+    private static readonly Godot.Collections.Array<Rid> _excludeArray = new() { default };
+    private static readonly PhysicsRayQueryParameters3D _rayQuery = new();
 
     // Raycast ahead and to the sides and steer away from the nearest obstacle.
     // Returns zero if the path is clear. avoidanceUrgency (0-1) is for blending.
@@ -117,8 +109,6 @@ public static class SteeringBehaviors
 
         if (spaceState == null)
             return Vector3.Zero;
-
-        EnsureRayBuffers();
 
         Vector3 moveDir = velocity.LengthSquared() > 1f ? velocity.Normalized() : forward;
 

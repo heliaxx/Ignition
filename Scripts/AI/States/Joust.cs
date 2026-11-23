@@ -47,13 +47,13 @@ public partial class Joust : CombatState
 
         if (distance > Fighter.WeaponRange * 1.2f)
         {
-            stateMachine.TransitionTo("Pursue");
+            stateMachine.TransitionTo(nameof(Pursue));
             return;
         }
 
         if (distance < Fighter.CloseRange)
         {
-            stateMachine.TransitionTo("Orbit");
+            stateMachine.TransitionTo(nameof(Orbit));
             return;
         }
 
@@ -65,7 +65,7 @@ public partial class Joust : CombatState
                 _running = false;
                 if (GD.Randf() < OrbitChance)
                 {
-                    stateMachine.TransitionTo("Orbit");
+                    stateMachine.TransitionTo(nameof(Orbit));
                     return;
                 }
             }

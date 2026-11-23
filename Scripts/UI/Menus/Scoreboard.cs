@@ -39,16 +39,16 @@ public partial class Scoreboard : CanvasLayer
 	public override void _Ready()
 	{
 		_fog = GetNode<ColorRect>("Fog");
-		_frame = GetNode<Control>("Center/Column/Frame");
-		_banner = GetNode<Control>("Center/Column/Frame/Layout/Body/Content/Banner");
+		_frame = GetNode<Control>("%Frame");
+		_banner = GetNode<Control>("%Banner");
 		_title = _banner.GetNode<Label>("Title");
 		_bannerGlow = new CanvasItem[]
 		{
 			_banner.GetNode<CanvasItem>("Glow"), _banner.GetNode<CanvasItem>("LineTop"), _banner.GetNode<CanvasItem>("LineBottom"),
 		};
-		_tables = GetNode<HBoxContainer>("Center/Column/Frame/Layout/Body/Content/Tables");
-		_leave = GetNode<Button>("Center/Column/LeaveButton");
-		GetNode<Label>("Center/Column/Frame/Layout/Header/ModeLabel").Text =
+		_tables = GetNode<HBoxContainer>("%Tables");
+		_leave = GetNode<Button>("%LeaveButton");
+		GetNode<Label>("%ModeLabel").Text =
 			MatchManager.Instance.IsTeamMatch ? "TEAM DEATHMATCH" : "DEATHMATCH";
 
 		MenuUtils.AttachButtonSounds(this);
@@ -145,11 +145,7 @@ public partial class Scoreboard : CanvasLayer
 		foreach (Node table in _tables.GetChildren())
 			table.QueueFree();
 
-		List<KeyValuePair<int, MatchStats.Entry>> ranked = MatchStats.Entries
-			.OrderByDescending(e => e.Value.Score)
-			.ThenByDescending(e => e.Value.Kills)
-			.ThenBy(e => e.Value.Deaths)
-			.ToList();
+		List<KeyValuePair<int, MatchStats.Entry>> ranked = RankedEntries();
 		int me = LocalId;
 
 		if (!MatchManager.Instance.IsTeamMatch)
@@ -172,6 +168,24 @@ public partial class Scoreboard : CanvasLayer
 			var members = ranked.Where(e => MatchManager.Instance.TeamOf(e.Key) == team);
 			_tables.AddChild(Table(members, me, color, heading, MatchManager.Instance.TeamScore(team)));
 		}
+	}
+
+	// Best first: highest score, then most kills, then fewest deaths. The match strip ranks the
+	// same way, so both always agree on who leads.
+	public static List<KeyValuePair<int, MatchStats.Entry>> RankedEntries()
+	{
+		var ranked = new List<KeyValuePair<int, MatchStats.Entry>>(MatchStats.Entries);
+		ranked.Sort(CompareRank);
+		return ranked;
+	}
+
+	private static int CompareRank(KeyValuePair<int, MatchStats.Entry> a, KeyValuePair<int, MatchStats.Entry> b)
+	{
+		if (a.Value.Score != b.Value.Score) return b.Value.Score.CompareTo(a.Value.Score);
+		if (a.Value.Kills != b.Value.Kills) return b.Value.Kills.CompareTo(a.Value.Kills);
+		if (a.Value.Deaths != b.Value.Deaths) return a.Value.Deaths.CompareTo(b.Value.Deaths);
+		// A full tie goes by id, so every machine lists it the same way.
+		return a.Key.CompareTo(b.Key);
 	}
 
 	private static VBoxContainer Table(IEnumerable<KeyValuePair<int, MatchStats.Entry>> entries, int me, Color color,

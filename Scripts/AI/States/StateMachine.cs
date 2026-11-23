@@ -18,8 +18,7 @@ public partial class StateMachine : Node
         foreach (Node node in GetChildren()) {
             if (node is State s) {
                 _states[node.Name] = s;
-                s.stateMachine = this;
-                s.Ready();
+                s.Init(this);
                 s.Exit(); // reset
             }
         }
@@ -28,20 +27,10 @@ public partial class StateMachine : Node
         _currentState.Enter();
     }
 
-    public override void _Process(double delta)
-    {
-        _timeInState += (float)delta;
-        _currentState.Update((float)delta);
-    }
-    
     public override void _PhysicsProcess(double delta)
     {
+        _timeInState += (float)delta;
         _currentState.PhysicsUpdate((float)delta);
-    }
-    
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        _currentState.HandleInput(@event);
     }
     
     public void TransitionTo(string key) {

@@ -21,7 +21,7 @@ public partial class ReturnToCenter : CombatState
         float detectionSq = Fighter.DetectionRange * Fighter.DetectionRange;
         if (Fighter.DistanceSquaredToPlayer() < detectionSq)
         {
-            stateMachine.TransitionTo("Pursue");
+            stateMachine.TransitionTo(nameof(Pursue));
             return;
         }
 
@@ -29,14 +29,14 @@ public partial class ReturnToCenter : CombatState
         if (Fighter.TookRecentDamage)
         {
             Fighter.HoldEvade();
-            stateMachine.TransitionTo("Pursue");
+            stateMachine.TransitionTo(nameof(Pursue));
             return;
         }
 
         Vector3 toCenter = CenterPoint - Fighter.GlobalPosition;
         if (toCenter.LengthSquared() < _acceptableRadiusSquared)
         {
-            stateMachine.TransitionTo("Idle");
+            stateMachine.TransitionTo(nameof(Idle));
             return;
         }
 

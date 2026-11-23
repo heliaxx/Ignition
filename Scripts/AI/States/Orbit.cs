@@ -41,7 +41,7 @@ public partial class Orbit : CombatState
         _orbitTimer -= delta;
         if (_orbitTimer <= 0f || distance > Fighter.OrbitDistance * 2f)
         {
-            stateMachine.TransitionTo("Joust");
+            stateMachine.TransitionTo(nameof(Joust));
             return;
         }
 

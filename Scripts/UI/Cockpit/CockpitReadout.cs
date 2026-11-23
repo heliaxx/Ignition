@@ -26,6 +26,11 @@ public partial class CockpitReadout : Node3D
     	set { if (_value != null) _value.Text = value; }
 	}
 
+	public void SetValueColor(Color color)
+	{
+		if (_value != null) _value.Modulate = color;
+	}
+
 	public override void _Ready()
 	{
 		_value = GetNode<Label3D>("Value");

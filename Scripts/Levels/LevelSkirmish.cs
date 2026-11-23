@@ -91,22 +91,14 @@ public partial class LevelSkirmish : BaseLevel
 		if (!IsInstanceValid(this)) return;
 
 		var portal = _portalScene.Instantiate<Portal>();
-		NavigationRegion.AddChild(portal);
-		portal.GlobalPosition = pos;
-		if (Player != null)
-		{
-			Vector3 toPlayer = (Player.GlobalPosition - pos).Normalized();
-			Vector3 up = Mathf.Abs(toPlayer.Dot(Vector3.Up)) < 0.99f ? Vector3.Up : Vector3.Forward;
-			portal.LookAt(Player.GlobalPosition, up);
-		}
-
-		portal.OpenThenClose(() =>
+		AddChild(portal);
+		portal.OpenAt(pos, Player.GlobalPosition, () =>
 		{
 			var enemy = _enemyShip.Instantiate<Fighter>();
 			// Placed before it enters the tree: a body moved after joining the physics world pays
 			// for it with a very slow first collision query.
-			enemy.Position = NavigationRegion.ToLocal(pos);
-			NavigationRegion.AddChild(enemy);
+			enemy.Position = ToLocal(pos);
+			AddChild(enemy);
 			enemy.Died += () =>
 			{
 				OnEnemyKilled();

@@ -13,18 +13,44 @@ public partial class SplashScreen : Control
 		new NodePath("CenterContainer/VBoxContainer/Hint")
 	};
 
-	public override async void _Ready()
+	public override void _Ready()
 	{
 		fadeInSeconds = Mathf.Max(0.0f, fadeInSeconds);
 		holdSeconds = Mathf.Max(0.0f, holdSeconds);
 		fadeOutSeconds = Mathf.Max(0.0f, fadeOutSeconds);
 
 		SetTargetsAlpha(0.0f);
-		await FadeTo(1.0f, fadeInSeconds);
-		if (holdSeconds > 0.0f)
-			await ToSignal(GetTree().CreateTimer(holdSeconds), SceneTreeTimer.SignalName.Timeout);
-		await FadeTo(0.0f, fadeOutSeconds);
 
+		Tween tween = CreateTween();
+		AddFade(tween, 1.0f, fadeInSeconds);
+		tween.TweenInterval(holdSeconds);
+		AddFade(tween, 0.0f, fadeOutSeconds);
+		tween.TweenCallback(Callable.From(GoToNextScene));
+	}
+
+	// One step of the sequence: every target fades together.
+	private void AddFade(Tween tween, float alpha, float duration)
+	{
+		bool firstTarget = true;
+		foreach (var target in fadeTargets)
+		{
+			var canvasItem = GetNodeOrNull<CanvasItem>(target);
+			if (canvasItem == null)
+				continue;
+
+			// The first starts after the previous step, the rest alongside it.
+			if (!firstTarget)
+				tween.Parallel();
+			firstTarget = false;
+
+			var targetColor = canvasItem.Modulate;
+			targetColor.A = alpha;
+			tween.TweenProperty(canvasItem, "modulate", targetColor, duration);
+		}
+	}
+
+	private void GoToNextScene()
+	{
 		if (string.IsNullOrWhiteSpace(nextScenePath))
 		{
 			GD.PushError("SplashScreen: nextScenePath is empty.");
@@ -34,29 +60,6 @@ public partial class SplashScreen : Control
 		var error = GetTree().ChangeSceneToFile(nextScenePath);
 		if (error != Error.Ok)
 			GD.PushError($"SplashScreen: failed to change scene to '{nextScenePath}' with error {error}.");
-	}
-
-	private async System.Threading.Tasks.Task FadeTo(float alpha, float duration)
-	{
-		if (duration <= 0.0f)
-		{
-			SetTargetsAlpha(alpha);
-			return;
-		}
-
-		var tween = CreateTween();
-		foreach (var target in fadeTargets)
-		{
-			var canvasItem = GetNodeOrNull<CanvasItem>(target);
-			if (canvasItem == null)
-				continue;
-
-			var targetColor = canvasItem.Modulate;
-			targetColor.A = alpha;
-			tween.Parallel().TweenProperty(canvasItem, "modulate", targetColor, duration);
-		}
-
-		await ToSignal(tween, Tween.SignalName.Finished);
 	}
 
 	private void SetTargetsAlpha(float alpha)

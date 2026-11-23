@@ -27,7 +27,7 @@ public partial class Evade : CombatState
         // Flee check - even while evading, if health is critical, flee
         if (Fighter.ShouldFlee)
         {
-            stateMachine.TransitionTo("Flee");
+            stateMachine.TransitionTo(nameof(Flee));
             return;
         }
 

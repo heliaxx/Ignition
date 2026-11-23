@@ -12,6 +12,11 @@ public partial class CockpitBar : Node3D
 	private float _barWidth = 1.25f;
 	private const float TextOverhang = 0.15f;
 
+	private MeshInstance3D _track;
+	private MeshInstance3D _fill;
+	private MeshInstance3D _marker;
+	private Label3D _empty;
+
 	[Export]
 	public string Title
 	{
@@ -104,6 +109,12 @@ public partial class CockpitBar : Node3D
 
 	public override void _Ready()
 	{
+		// SetFraction runs every frame, so its parts are looked up once.
+		_track = GetNodeOrNull<MeshInstance3D>("Track");
+		_fill = GetNodeOrNull<MeshInstance3D>("Fill");
+		_marker = GetNodeOrNull<MeshInstance3D>("Marker");
+		_empty = GetNodeOrNull<Label3D>("Empty");
+
 		// The scene's own root gets Title before its labels exist.
 		Title = _title;
 		BarWidth = _barWidth;
@@ -130,33 +141,28 @@ public partial class CockpitBar : Node3D
 	// From 0 (empty) to 1 (full), or null for no reading.
 	public void SetFraction(float? fraction)
 	{
-		var track = GetNodeOrNull<MeshInstance3D>("Track");
-		var fill = GetNodeOrNull<MeshInstance3D>("Fill");
-		var empty = GetNodeOrNull<Label3D>("Empty");
-		if (track == null || fill == null || empty == null) return;
+		if (_track == null || _fill == null || _empty == null) return;
 
-		track.Visible = fraction.HasValue;
-		empty.Visible = !fraction.HasValue;
+		_track.Visible = fraction.HasValue;
+		_empty.Visible = !fraction.HasValue;
 		float share = Mathf.Clamp(fraction ?? 0f, 0f, 1f);
-		fill.Visible = share > 0f;
+		_fill.Visible = share > 0f;
 
 		// Shrunk from the right, so the bar drains towards its left end.
-		float meshWidth = ((QuadMesh)fill.Mesh).Size.X;
-		fill.Scale = new Vector3(Mathf.Max(share, 0.001f) * _barWidth / meshWidth, 1f, 1f);
-		fill.Position = new Vector3(-(1f - share) * _barWidth / 2f, track.Position.Y, fill.Position.Z);
+		float meshWidth = ((QuadMesh)_fill.Mesh).Size.X;
+		_fill.Scale = new Vector3(Mathf.Max(share, 0.001f) * _barWidth / meshWidth, 1f, 1f);
+		_fill.Position = new Vector3(-(1f - share) * _barWidth / 2f, _track.Position.Y, _fill.Position.Z);
 	}
 
 	// A tick across the bar at a set point, from 0 (left end) to 1 (right end), or null for none.
 	public void SetMarker(float? fraction)
 	{
-		var track = GetNodeOrNull<MeshInstance3D>("Track");
-		var marker = GetNodeOrNull<MeshInstance3D>("Marker");
-		if (track == null || marker == null) return;
+		if (_track == null || _marker == null) return;
 
-		marker.Visible = fraction.HasValue;
+		_marker.Visible = fraction.HasValue;
 		if (!fraction.HasValue) return;
 
 		float share = Mathf.Clamp(fraction.Value, 0f, 1f);
-		marker.Position = new Vector3((share - 0.5f) * _barWidth, track.Position.Y, marker.Position.Z);
+		_marker.Position = new Vector3((share - 0.5f) * _barWidth, _track.Position.Y, _marker.Position.Z);
 	}
 }

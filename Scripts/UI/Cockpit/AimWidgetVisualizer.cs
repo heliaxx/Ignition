@@ -6,15 +6,12 @@ public partial class AimWidgetVisualizer : Control
 {
 	private PlayerShip _playerShip;
 
-	[Export] public Color RadiusColor = new Color(0f, 0.7f, 1.0f, 0.4f); // light blue, semi-transparent
-	[Export] public Color DeadzoneColor = new Color(HudColors.Gold, 0.6f);
 	[Export] public Color CursorColor = new Color(HudColors.Gold, 0.8f);
 	[Export] public Color CrosshairColor = new Color(HudColors.Gold, 0.9f);
 	[Export] public Color TargetIndicatorColor = new Color(HudColors.Gold, 0.9f);
 	[Export] public Color VectorIndicatorColor = new Color(HudColors.Gold, 0.9f);
 	[Export] public Color LeadIndicatorColor = new Color(HudColors.Gold, 0.9f);
 	[Export] public Color GimbalColor = new Color(HudColors.Gold, 0.7f);
-	[Export] public float LineWidth = 2.0f;
 	[Export] public float CursorSize = 6.0f;
 	[Export] public float TargetReticleSize = 64f;
 	[Export] public float LeadReticleSize = 48f;
@@ -81,9 +78,6 @@ public partial class AimWidgetVisualizer : Control
 
 		Vector2 center = GetViewportRect().Size / 2.0f;
 		float radius = _playerShip.AimRadius;
-
-		// Draw outer aim radius circle
-		// DrawArc(center, radius, 0f, Mathf.Tau, 64, CrosshairColor, LineWidth);
 
 		// Draw vector indicator at the direction of travel, or an edge arrow toward it when off screen
 		Vector3? velocityPoint = ShowVectorIndicator ? _playerShip.GetVelocityAimPoint() : null;
@@ -167,17 +161,5 @@ private void DrawTextureAtCenter(Texture2D texture, Vector2 pos, float size, Col
 		Vector2 drawSize = texSize * scale;
 		Rect2 destRect = new Rect2(pos - drawSize / 2f, drawSize);
 		DrawTextureRect(texture, destRect, false, color);
-	}
-
-	private void DrawArc(Vector2 center, float radius, float angleFrom, float angleTo, int segments, Color color, float width)
-	{
-		Vector2 prevPoint = center + new Vector2(Mathf.Cos(angleFrom), Mathf.Sin(angleFrom)) * radius;
-		for (int i = 1; i <= segments; i++)
-		{
-			float angle = Mathf.Lerp(angleFrom, angleTo, (float)i / segments);
-			Vector2 nextPoint = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-			DrawLine(prevPoint, nextPoint, color, width);
-			prevPoint = nextPoint;
-		}
 	}
 }

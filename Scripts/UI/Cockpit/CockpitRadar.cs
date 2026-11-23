@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 
 public partial class CockpitRadar : Node3D
@@ -25,6 +24,8 @@ public partial class CockpitRadar : Node3D
 	private Vector2 _centerDirection = new(0, -1);
 	private SubViewport _viewport;
 	private Control _display;
+	// Refilled on every redraw rather than allocated anew.
+	private readonly List<(Vector3 Local, Color Color, bool IsMissile, bool IsLocked)> _contacts = new();
 
 	public override void _Ready()
 	{
@@ -68,21 +69,22 @@ public partial class CockpitRadar : Node3D
 
 		DrawMapCenterMarker(center, radius, size);
 
-		var contacts = new List<(Vector3 Local, Color Color, bool IsMissile, bool IsLocked)>();
+		_contacts.Clear();
 		foreach (Node node in GetTree().GetNodesInGroup(GimbalTarget.Group))
 		{
 			if (node is not GimbalTarget gt || !gt.IsValid() || gt.TargetOwner == _ship) continue;
-			contacts.Add((ToShip(gt.GlobalPosition), gt.TargetType == GimbalTargetType.Ally ? Ally : Enemy,
+			_contacts.Add((ToShip(gt.GlobalPosition), gt.TargetType == GimbalTargetType.Ally ? Ally : Enemy,
 				false, gt == _ship.LockedTarget));
 		}
 		foreach (Node node in GetTree().GetNodesInGroup(FlightModelMissile.Group))
 		{
 			if (node is not FlightModelMissile m || m.Exploded || m.Source == _ship) continue;
-			contacts.Add((ToShip(m.GlobalPosition), Missile, true, false));
+			_contacts.Add((ToShip(m.GlobalPosition), Missile, true, false));
 		}
 
 		// Farther contacts sit higher on the screen and are drawn first, so nearer ones cover them.
-		foreach (var c in contacts.OrderBy(contact => contact.Local.Z))
+		_contacts.Sort((a, b) => a.Local.Z.CompareTo(b.Local.Z));
+		foreach (var c in _contacts)
 		{
 			if (c.Local.Length() > Range) continue;
 

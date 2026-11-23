@@ -116,7 +116,7 @@ public partial class PlayerShip
 	// Local axes: +X right, +Y up, -Z forward. Boost forces full ahead, as without assist.
 	private Vector3 CommandedLocalVelocity()
 	{
-		float forward = _isBoosting ? 1.0f : _input.Throttle;
+		float forward = _boostPhase == BoostPhase.Boosting ? 1.0f : _input.Throttle;
 		return new Vector3(
 			ShipInput.Axis(_input.StrafeRight, _input.StrafeLeft),
 			ShipInput.Axis(_input.StrafeUp, _input.StrafeDown),
@@ -138,31 +138,51 @@ public partial class PlayerShip
 	// One local axis. thrustUp and thrustDown are the thrusters that raise and lower its velocity.
 	private float AssistAxis(float velocity, float target, ref float intended, float thrustUp, float thrustDown, float delta)
 	{
-		float Thrust(float to) => to > velocity ? thrustUp : thrustDown;
-
 		// Intended velocity only counts while the ship still moves that way, and no faster than it does.
-		intended = Mathf.Sign(intended) == Mathf.Sign(velocity)
-			? Mathf.Sign(velocity) * Mathf.Min(Mathf.Abs(intended), Mathf.Abs(velocity))
-			: 0.0f;
+		if (Mathf.Sign(intended) == Mathf.Sign(velocity))
+			intended = Mathf.Sign(velocity) * Mathf.Min(Mathf.Abs(intended), Mathf.Abs(velocity));
+		else
+			intended = 0.0f;
 
 		// Above both the intended speed and a target the same way, the velocity is unwanted.
-		float wanted = Mathf.Abs(intended);
+		float wantedSpeed = Mathf.Abs(intended);
 		if (Mathf.Sign(target) == Mathf.Sign(velocity))
-			wanted = Mathf.Max(wanted, Mathf.Abs(target));
-		float floor = Mathf.Sign(velocity) * Mathf.Min(wanted, Mathf.Abs(velocity));
+			wantedSpeed = Mathf.Max(wantedSpeed, Mathf.Abs(target));
+		float wantedVelocity = Mathf.Sign(velocity) * Mathf.Min(wantedSpeed, Mathf.Abs(velocity));
 
-		float next = floor != velocity
-			? Mathf.MoveToward(velocity, floor, Thrust(floor) * UnintendedBrakeMultiplier * delta)
-			: Mathf.MoveToward(velocity, target, Thrust(target) * AssistThrustRatio * delta);
+		float next;
+		if (wantedVelocity != velocity)
+		{
+			float brake = ThrustToward(velocity, wantedVelocity, thrustUp, thrustDown) * UnintendedBrakeMultiplier;
+			next = Mathf.MoveToward(velocity, wantedVelocity, brake * delta);
+		}
+		else
+		{
+			float thrust = ThrustToward(velocity, target, thrustUp, thrustDown) * AssistThrustRatio;
+			next = Mathf.MoveToward(velocity, target, thrust * delta);
+		}
 
 		// What the pilot pushes for becomes intended; pushing against the motion disowns it.
 		if (target != 0.0f)
 		{
-			intended = Mathf.Sign(target) == Mathf.Sign(next)
-				? Mathf.Sign(next) * Mathf.Max(Mathf.Abs(intended), Mathf.Min(Mathf.Abs(next), Mathf.Abs(target)))
-				: 0.0f;
+			if (Mathf.Sign(target) == Mathf.Sign(next))
+			{
+				float reached = Mathf.Min(Mathf.Abs(next), Mathf.Abs(target));
+				intended = Mathf.Sign(next) * Mathf.Max(Mathf.Abs(intended), reached);
+			}
+			else
+			{
+				intended = 0.0f;
+			}
 		}
 		return next;
+	}
+
+	private static float ThrustToward(float velocity, float goal, float thrustUp, float thrustDown)
+	{
+		if (goal > velocity)
+			return thrustUp;
+		return thrustDown;
 	}
 
 	private void SetLocalVelocity(Vector3 before, Vector3 after)

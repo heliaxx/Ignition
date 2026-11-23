@@ -43,19 +43,10 @@ public partial class PlayerShip
 		if (camera == null) { ClearTarget(); return; }
 
 		Vector2 screenCenter = GetViewport().GetVisibleRect().Size / 2f;
-
-		var gimbalTargets = GetTree().GetNodesInGroup(GimbalTarget.Group);
 		var validTargets = new List<(GimbalTarget target, float screenDist)>();
 
-		foreach (var node in gimbalTargets)
+		foreach (GimbalTarget gt in FindTargetsInRange())
 		{
-			if (node is not GimbalTarget gt || !gt.IsValid())
-				continue;
-			// Own ship now carries one of these too.
-			if (gt.TargetOwner == this) continue;
-
-			float worldDist = GlobalPosition.DistanceTo(gt.GlobalPosition);
-			if (worldDist > TargetMaxRange) continue;
 			if (camera.IsPositionBehind(gt.GlobalPosition)) continue;
 
 			Vector2 screenPos = camera.UnprojectPosition(gt.GlobalPosition);
@@ -98,13 +89,7 @@ public partial class PlayerShip
 	// Steps through every target in range, nearest first, whichever way it lies.
 	private void CycleAllTargets()
 	{
-		var targets = new List<GimbalTarget>();
-		foreach (var node in GetTree().GetNodesInGroup(GimbalTarget.Group))
-		{
-			if (node is not GimbalTarget gt || !gt.IsValid() || gt.TargetOwner == this) continue;
-			if (GlobalPosition.DistanceTo(gt.GlobalPosition) <= TargetMaxRange) targets.Add(gt);
-		}
-
+		List<GimbalTarget> targets = FindTargetsInRange();
 		if (targets.Count == 0)
 		{
 			ClearTarget();
@@ -116,6 +101,25 @@ public partial class PlayerShip
 		// Not in the list, or nothing locked, gives -1: the cycle starts at the nearest.
 		int current = targets.IndexOf(_lockedTarget);
 		SetTarget(targets[(current + 1) % targets.Count]);
+	}
+
+	private List<GimbalTarget> FindTargetsInRange()
+	{
+		var targets = new List<GimbalTarget>();
+		foreach (Node node in GetTree().GetNodesInGroup(GimbalTarget.Group))
+		{
+			if (node is GimbalTarget target && IsTargetable(target))
+				targets.Add(target);
+		}
+		return targets;
+	}
+
+	private bool IsTargetable(GimbalTarget target)
+	{
+		if (!target.IsValid()) return false;
+		// This ship carries a marker of its own.
+		if (target.TargetOwner == this) return false;
+		return GlobalPosition.DistanceTo(target.GlobalPosition) <= TargetMaxRange;
 	}
 
 	private void SetTarget(GimbalTarget target)
@@ -147,22 +151,47 @@ public partial class PlayerShip
 		_missileLockTimer = 0f;
 	}
 
-	private void UpdateTargetHUD(float delta)
+	private void UpdateTargeting(float delta)
 	{
+		bool targetLost = _lockedTarget != null && (!IsInstanceValid(_lockedTarget) || !IsTargetable(_lockedTarget));
+		if (targetLost)
+			ClearTarget();
+
 		if (_lockedTarget != null)
+			UpdateMissileLock(delta);
+
+		UpdateTargetHUD();
+	}
+
+	// The lock builds while the target stays in the cone. Once locked, it survives the target
+	// leaving the cone for MissileLockLossTime.
+	private void UpdateMissileLock(float delta)
+	{
+		bool inCone = IsInTargetingCone(_lockedTarget);
+
+		if (!IsMissileLocked)
 		{
-			if (!IsInstanceValid(_lockedTarget) || !_lockedTarget.IsValid())
-			{
-				ClearTarget();
-			}
+			_outOfConeTimer = 0f;
+			if (inCone)
+				_missileLockTimer += delta;
 			else
-			{
-				float dist = GlobalPosition.DistanceTo(_lockedTarget.GlobalPosition);
-				if (dist > TargetMaxRange)
-					ClearTarget();
-			}
+				_missileLockTimer = 0f;
+			return;
 		}
 
+		if (inCone)
+		{
+			_outOfConeTimer = 0f;
+			return;
+		}
+
+		_outOfConeTimer += delta;
+		if (_outOfConeTimer >= MissileLockLossTime)
+			_missileLockTimer = 0f;
+	}
+
+	private void UpdateTargetHUD()
+	{
 		if (_lockedTarget == null)
 		{
 			_targetHealthBar?.SetFraction(null);
@@ -170,21 +199,6 @@ public partial class PlayerShip
 			if (_targetNameReadout != null) _targetNameReadout.Value = "---";
 			if (_targetDistReadout != null) _targetDistReadout.Value = "---";
 			return;
-		}
-
-		bool inCone = IsInTargetingCone(_lockedTarget);
-		if (!IsMissileLocked)
-		{
-			_missileLockTimer = inCone ? _missileLockTimer + delta : 0f;
-			_outOfConeTimer = 0f;
-		}
-		else if (inCone)
-		{
-			_outOfConeTimer = 0f;
-		}
-		else if ((_outOfConeTimer += delta) >= MissileLockLossTime)
-		{
-			_missileLockTimer = 0f;
 		}
 
 		float distance = GlobalPosition.DistanceTo(_lockedTarget.GlobalPosition);

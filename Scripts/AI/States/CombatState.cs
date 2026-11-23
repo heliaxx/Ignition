@@ -9,10 +9,10 @@ public partial class CombatState : State
         if (Fighter == null || !Fighter.HasTarget()) return;
 
         if (Fighter.ShouldFlee)
-            { stateMachine.TransitionTo("Flee"); return; }
+            { stateMachine.TransitionTo(nameof(Flee)); return; }
 
         if (Fighter.ShouldEvade)
-            { stateMachine.TransitionTo("Evade"); return; }
+            { stateMachine.TransitionTo(nameof(Evade)); return; }
 
         CombatUpdate(delta);
     }
@@ -23,8 +23,8 @@ public partial class CombatState : State
     protected void Reengage()
     {
         if (Fighter.DistanceToPlayer() <= Fighter.WeaponRange)
-            stateMachine.TransitionTo("Joust");
+            stateMachine.TransitionTo(nameof(Joust));
         else
-            stateMachine.TransitionTo("Pursue");
+            stateMachine.TransitionTo(nameof(Pursue));
     }
 }

@@ -15,8 +15,7 @@ public partial class PlayerShip
 	{
 		_boundsReadout = GetNodeOrNull<CockpitReadout>("BoundsReadout");
 		_boundsReadout?.Hide();
-		if (_boundsReadout?.GetNodeOrNull<Label3D>("Value") is Label3D value)
-			value.Modulate = GimbalTarget.EnemyColor;
+		_boundsReadout?.SetValueColor(GimbalTarget.EnemyColor);
 	}
 
 	// The pilot's own ship only. Waits while parked, as before a match starts.

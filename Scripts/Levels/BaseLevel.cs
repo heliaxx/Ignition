@@ -6,7 +6,6 @@ public partial class BaseLevel : Node3D
 	protected PlayerShip PlayerShip;
 	public PlayerShip LocalShip => PlayerShip;
 	protected MusicManager MusicManager;
-	protected Node3D NavigationRegion;
 
 	[Export] public float OriginShiftThreshold = 5000f;
 
@@ -57,12 +56,22 @@ public partial class BaseLevel : Node3D
 		// means the MatchStats call below finds it rather than assigning a local one.
 		Participants.Register(PlayerShip, LocalParticipantId, LocalParticipantName);
 		MatchStats.Register(PlayerShip);
-		NavigationRegion = this;
+		FollowPilotHud();
 		MusicManager = GetNode<MusicManager>("/root/MusicManager");
 		MusicManager.StopMusic();
 		SyncDirectionalLight();
 		_originShiftThresholdSq = OriginShiftThreshold * OriginShiftThreshold;
 		PrewarmEffectShaders();
+	}
+
+	// A level's own score HUD shows and hides with the pilot's HUD, which is cockpit view only.
+	private void FollowPilotHud()
+	{
+		var scoreHud = GetNodeOrNull<CanvasLayer>("ScoreHUD");
+		if (scoreHud == null || PlayerShip == null) return;
+
+		scoreHud.Visible = PlayerShip.IsHudVisible;
+		PlayerShip.HudVisibilityChanged += visible => scoreHud.Visible = visible;
 	}
 
 	private void PrewarmEffectShaders()

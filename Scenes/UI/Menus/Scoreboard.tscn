@@ -73,6 +73,7 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="Frame" type="PanelContainer" parent="Center/Column" unique_id=1662691972]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(1400, 800)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
@@ -86,6 +87,7 @@ layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_header")
 
 [node name="ModeLabel" type="Label" parent="Center/Column/Frame/Layout/Header" unique_id=1980430445]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 44
@@ -104,6 +106,7 @@ layout_mode = 2
 theme_override_constants/separation = 24
 
 [node name="Banner" type="Control" parent="Center/Column/Frame/Layout/Body/Content" unique_id=57290517]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 110)
 layout_mode = 2
 
@@ -160,11 +163,13 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Tables" type="HBoxContainer" parent="Center/Column/Frame/Layout/Body/Content" unique_id=1432459484]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 24
 alignment = 1
 
 [node name="LeaveButton" type="Button" parent="Center/Column" unique_id=664950333]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 52)
 layout_mode = 2
 size_flags_horizontal = 0

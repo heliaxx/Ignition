@@ -15,7 +15,7 @@ public partial class Idle : CombatState
         float range = Fighter?.DetectionRange ?? 600f;
         _detectionRangeSquared = range * range;
         _maxWanderRadiusSquared = MaxWanderRadius * MaxWanderRadius;
-        _returnToCenter = stateMachine.GetNodeOrNull<ReturnToCenter>("ReturnToCenter");
+        _returnToCenter = stateMachine.GetNodeOrNull<ReturnToCenter>(nameof(ReturnToCenter));
         Fighter?.SetLaserFiring(false);
     }
 
@@ -29,7 +29,7 @@ public partial class Idle : CombatState
         if (Fighter.TookRecentDamage)
         {
             Fighter.HoldEvade();
-            stateMachine.TransitionTo("Pursue");
+            stateMachine.TransitionTo(nameof(Pursue));
             return;
         }
 
@@ -38,12 +38,12 @@ public partial class Idle : CombatState
             float distSquared = Fighter.GlobalPosition.DistanceSquaredTo(_returnToCenter.CenterPoint);
             if (distSquared > _maxWanderRadiusSquared)
             {
-                stateMachine.TransitionTo("ReturnToCenter");
+                stateMachine.TransitionTo(nameof(ReturnToCenter));
                 return;
             }
         }
 
         if (Fighter.DistanceSquaredToPlayer() < _detectionRangeSquared)
-            stateMachine.TransitionTo("Pursue");
+            stateMachine.TransitionTo(nameof(Pursue));
     }
 }

@@ -2,7 +2,7 @@ using Godot;
 
 // Faithful C# port of the flight-model prototype's thrust.gd (Missile_thruster).
 // A single RCS thruster visual: shows/hides a quad and plays a looping thrust
-// sound when firing. Driven by the missile guidance script via How()/Shutdown().
+// sound when firing. Driven by the missile guidance script via Fire()/Shutdown().
 public partial class MissileThruster : Node3D
 {
 	[Export] public bool ConstantThrust = false;
@@ -36,7 +36,7 @@ public partial class MissileThruster : Node3D
 	public Error AnimationStart() => Error.Ok;
 
 	// Fire this thruster: reveal the quad and (occasionally) restart the sound.
-	public void How()
+	public void Fire()
 	{
 		_off = false;
 		if (_timeSinceLast > GD.RandRange(1, 30) && !Visible)

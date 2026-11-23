@@ -8,7 +8,25 @@ public partial class Portal : Node3D
 	[Export] public float AfterSpawnDuration = 1f;
 	[Export] public float CloseDuration = 1f;
 
-	public void OpenThenClose(Action onOpened)
+	// Opens at position with its face toward lookAt, and runs onOpened once it is open.
+	// The portal must already be in the tree.
+	public void OpenAt(Vector3 position, Vector3 lookAt, Action onOpened)
+	{
+		GlobalPosition = position;
+		// The surface quad faces +Z.
+		LookAt(lookAt, SafeUp(lookAt - position), useModelFront: true);
+		OpenThenClose(onOpened);
+	}
+
+	// LookAt fails with an up vector along the look direction, so a near-vertical look uses another.
+	public static Vector3 SafeUp(Vector3 direction)
+	{
+		if (Mathf.Abs(direction.Normalized().Dot(Vector3.Up)) < 0.99f)
+			return Vector3.Up;
+		return Vector3.Forward;
+	}
+
+	private void OpenThenClose(Action onOpened)
 	{
 		Scale = Vector3.Zero;
 

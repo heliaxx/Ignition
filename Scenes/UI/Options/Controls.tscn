@@ -83,9 +83,11 @@ theme_override_font_sizes/font_size = 30
 text = "KEYBOARD SETTINGS"
 
 [node name="KeybindScroll" type="ScrollContainer" parent="Center/SettingsPanel/Margin/Sections/KeyboardSettings" unique_id=913024068]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="ActionList" type="VBoxContainer" parent="Center/SettingsPanel/Margin/Sections/KeyboardSettings/KeybindScroll" unique_id=1310543235]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -114,6 +116,7 @@ theme_override_font_sizes/font_size = 30
 text = "Aim Sensitivity"
 
 [node name="AimSensitivitySlider" type="HSlider" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/AimSensitivityRow" unique_id=217671540]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -126,6 +129,7 @@ step = 0.01
 value = 0.5
 
 [node name="AimSensitivityValue" type="Label" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/AimSensitivityRow" unique_id=999955222]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
@@ -146,6 +150,7 @@ theme_override_font_sizes/font_size = 30
 text = "Aim Deadzone"
 
 [node name="AimDeadzoneSlider" type="HSlider" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/AimDeadzoneRow" unique_id=730804622]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -157,6 +162,7 @@ step = 0.005
 value = 0.05
 
 [node name="AimDeadzoneValue" type="Label" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/AimDeadzoneRow" unique_id=1424860582]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
@@ -177,6 +183,7 @@ theme_override_font_sizes/font_size = 30
 text = "Mouse Power Curve"
 
 [node name="AimPowerCurveSlider" type="HSlider" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/AimPowerCurveRow" unique_id=1529543638]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -189,6 +196,7 @@ step = 0.1
 value = 2.0
 
 [node name="AimPowerCurveValue" type="Label" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/AimPowerCurveRow" unique_id=1627967881]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
@@ -209,6 +217,7 @@ theme_override_font_sizes/font_size = 30
 text = "Auto-Center Speed"
 
 [node name="AutoCenterSpeedSlider" type="HSlider" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/AutoCenterSpeedRow" unique_id=1476253028]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -220,6 +229,7 @@ step = 0.1
 value = 8.0
 
 [node name="AutoCenterSpeedValue" type="Label" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/AutoCenterSpeedRow" unique_id=1661465330]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
@@ -240,6 +250,7 @@ theme_override_font_sizes/font_size = 30
 text = "Aim Widget Visibility"
 
 [node name="AimWidgetCheck" type="CheckBox" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/AimWidgetRow" unique_id=1779144591]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 6
 size_flags_vertical = 4
@@ -264,6 +275,7 @@ theme_override_font_sizes/font_size = 30
 text = "Vector Indicator Visibility"
 
 [node name="VectorIndicatorCheck" type="CheckBox" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/VectorIndicatorRow" unique_id=1285738012]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 6
 size_flags_vertical = 4
@@ -299,6 +311,7 @@ theme_override_font_sizes/font_size = 30
 text = "Flight Assist Toggle"
 
 [node name="FlightAssistToggleDropdown" type="OptionButton" parent="Center/SettingsPanel/Margin/Sections/FlightSettings/FlightAssistToggleRow" unique_id=790608471]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -321,6 +334,7 @@ theme_override_font_sizes/font_size = 30
 text = "Flight Assist Mode"
 
 [node name="FlightAssistModeDropdown" type="OptionButton" parent="Center/SettingsPanel/Margin/Sections/FlightSettings/FlightAssistModeRow" unique_id=693183308]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 size_flags_horizontal = 3

@@ -74,11 +74,15 @@ public partial class FlightModelMissile : RigidBody3D
 	private readonly List<MissileThruster> _allThrusters = new();
 
 	private ShapeCast3D _collisionCheck;
+	private AudioStreamPlayer3D _explosionSound;
+	private GpuParticles3D _impactParticles;
+	private Node3D _hull;
+	private Node3D _hullText;
+	private Node3D _burnGlow;
 
 	private Vector3 _targetPosition = Vector3.Zero;
 	private Vector3 _targetVelocity = Vector3.Zero;
 	private bool _isFacingTarget = false;
-	private bool _noTarget = true;
 	private bool _hitTarget = false;
 	private float _armedTimer = 0f;
 	private float _lifeTimer = 0f;
@@ -97,6 +101,13 @@ public partial class FlightModelMissile : RigidBody3D
 		_thrustLeftAft = GetNode<MissileThruster>("ThrustEffect8");
 		_thrustRightAft = GetNode<MissileThruster>("ThrustEffect9");
 		_collisionCheck = GetNode<ShapeCast3D>("impactcheck");
+		// Cast by hand each tick instead, so a hit is found in the same tick as the sweep is set.
+		_collisionCheck.Enabled = false;
+		_explosionSound = GetNode<AudioStreamPlayer3D>("explosion");
+		_impactParticles = GetNode<GpuParticles3D>("impact");
+		_hull = GetNode<Node3D>("missile final_001");
+		_hullText = GetNode<Node3D>("Text_008");
+		_burnGlow = GetNodeOrNull<Node3D>("BurnGlow");
 
 		_allThrusters.Add(_thrustForward);
 		_allThrusters.Add(_thrustDown);
@@ -121,12 +132,11 @@ public partial class FlightModelMissile : RigidBody3D
 		LinearVelocity = -GlobalTransform.Basis.Z * LaunchSpeed
 			+ (InheritLauncherVelocity ? InheritedVelocity : Vector3.Zero);
 
-		// Impact detection: the RigidBody's own contact reporting plus the
-		// impactcheck ShapeCast, whose inline script emits body_hit with the collider.
+		// Impact detection: the RigidBody's own contact reporting plus the impactcheck
+		// sweep along each tick's travel (CheckImpactSweep).
 		ContactMonitor = true;
 		MaxContactsReported = 4;
 		BodyShapeEntered += OnBodyShapeEntered;
-		_collisionCheck.Connect("body_hit", Callable.From<Node3D>(OnImpactcheckBodyHit));
 
 		// Exclude the launcher from both the impact sweep and physical contacts,
 		// so the missile never collides with the ship that fired it.
@@ -155,14 +165,13 @@ public partial class FlightModelMissile : RigidBody3D
 
 	// Turns this into a copy of a missile somebody else fired: no physics, no guidance, no
 	// collisions, so it can neither steer nor detonate. MissileSync drives its transform.
-	// Call after it enters the tree — _Ready resolves the collision check this switches off.
+	// Call after it enters the tree, which the burn timer below needs.
 	public void MakeRemote()
 	{
 		Freeze = true;
 		SetPhysicsProcess(false);
 		CollisionLayer = 0;
 		CollisionMask = 0;
-		if (_collisionCheck != null) _collisionCheck.Enabled = false;
 
 		// A copy runs no physics tick to notice the fuel run out, so the burn is timed instead.
 		if (!UnlimitedFuel)
@@ -187,7 +196,7 @@ public partial class FlightModelMissile : RigidBody3D
 	// plays the blast and its sound for the impact reported at the given point.
 	public void DetonateCopy(Vector3 at)
 	{
-		GetNode<AudioStreamPlayer3D>("explosion").Play();
+		_explosionSound.Play();
 		Explosion.SpawnAt(this, at);
 		Vanish();
 	}
@@ -207,12 +216,20 @@ public partial class FlightModelMissile : RigidBody3D
 			t.Hide();
 		}
 		SetSmokeTrail(false);
-		GetNodeOrNull<Node3D>("BurnGlow")?.Hide();
+		_burnGlow?.Hide();
 	}
 
 	public override void _PhysicsProcess(double delta)
 	{
-		float dt = (float)delta;
+		Fly((float)delta);
+
+		// Swept on every tick until detonation, coasting included.
+		if (!_hitTarget)
+			CheckImpactSweep();
+	}
+
+	private void Fly(float dt)
+	{
 		_armedTimer += dt;
 		_lifeTimer += dt;
 		_thrustTime -= dt;
@@ -256,7 +273,7 @@ public partial class FlightModelMissile : RigidBody3D
 
 		// With no valid target, coast straight ahead under forward thrust instead of
 		// steering toward the stale _targetPosition (which would home to world origin).
-		if (_noTarget)
+		if (!TargetValid)
 			MissileThrust(Vector3.Zero, true, true);
 		else
 		{
@@ -339,11 +356,7 @@ public partial class FlightModelMissile : RigidBody3D
 	private void ComputeTargetPosition(float delta)
 	{
 		if (!TargetValid)
-		{
-			_noTarget = true;
 			return;
-		}
-		_noTarget = false;
 		_targetPosition = Target.GlobalPosition;
 		_targetVelocity = Vector3.Zero;
 		if (Target is GimbalTarget gt)
@@ -357,27 +370,12 @@ public partial class FlightModelMissile : RigidBody3D
 		_isFacingTarget = angleTowardsTarget > 0.1f;
 	}
 
-	// Proportional Navigation: aim point offset from the missile by the commanded
-	// acceleration, keeping the bearing to the target constant until impact.
-	private Vector3 GetPnAimPoint(Vector3 targetPosition, Vector3 targetVelocity)
-	{
-		Vector3 los = targetPosition - GlobalPosition;
-		float rangeToTarget = los.Length();
-		if (rangeToTarget < 0.5f)
-			return targetPosition;
-
-		Vector3 relativeVelocity = targetVelocity - LinearVelocity;
-		Vector3 losUnit = los / rangeToTarget;
-		float closingVelocity = -relativeVelocity.Dot(losUnit);
-		Vector3 losRotation = los.Cross(relativeVelocity) / (rangeToTarget * rangeToTarget);
-		Vector3 commandedAcceleration = PnGain * closingVelocity * losRotation.Cross(losUnit);
-		return GlobalPosition + commandedAcceleration;
-	}
-
+	// Proportional Navigation keeps the bearing to the target constant until impact.
 	private void ComputePnThrust()
 	{
-		Vector3 aimPoint = GetPnAimPoint(_targetPosition, _targetVelocity);
-		Vector3 pnDirection = (aimPoint - GlobalPosition).LimitLength(LinearAcceleration) / LinearAcceleration;
+		Vector3 command = AimUtils.ProportionalNavigation(GlobalPosition, LinearVelocity,
+			_targetPosition, _targetVelocity, PnGain);
+		Vector3 pnDirection = command.LimitLength(LinearAcceleration) / LinearAcceleration;
 		bool hide = pnDirection.Length() <= 0.5f;
 		MissileThrust(pnDirection, true, hide);
 	}
@@ -413,14 +411,14 @@ public partial class FlightModelMissile : RigidBody3D
 			// right or left
 			switch (Mathf.Sign(direction.X))
 			{
-				case 1: _thrustRight.How(); _thrustRightAft.How(); break;
-				case -1: _thrustLeft.How(); _thrustLeftAft.How(); break;
+				case 1: _thrustRight.Fire(); _thrustRightAft.Fire(); break;
+				case -1: _thrustLeft.Fire(); _thrustLeftAft.Fire(); break;
 			}
 			// up or down
 			switch (Mathf.Sign(direction.Y))
 			{
-				case 1: _thrustUp.How(); _thrustUpAft.How(); break;
-				case -1: _thrustDown.How(); _thrustDownAft.How(); break;
+				case 1: _thrustUp.Fire(); _thrustUpAft.Fire(); break;
+				case -1: _thrustDown.Fire(); _thrustDownAft.Fire(); break;
 			}
 		}
 
@@ -428,7 +426,7 @@ public partial class FlightModelMissile : RigidBody3D
 		{
 			switch (Mathf.Sign(direction.Z))
 			{
-				case 1: _thrustForward.How(); break;
+				case 1: _thrustForward.Fire(); break;
 				case -1: _thrustForward.Show(); break;
 			}
 		}
@@ -461,13 +459,13 @@ public partial class FlightModelMissile : RigidBody3D
 		{
 			switch (Mathf.Sign(direction.X))
 			{
-				case 1: _thrustUp.How(); _thrustDownAft.How(); _thrustDown.Hide(); break;
-				case -1: _thrustDown.How(); _thrustUpAft.How(); _thrustUp.Hide(); break;
+				case 1: _thrustUp.Fire(); _thrustDownAft.Fire(); _thrustDown.Hide(); break;
+				case -1: _thrustDown.Fire(); _thrustUpAft.Fire(); _thrustUp.Hide(); break;
 			}
 			switch (Mathf.Sign(direction.Y))
 			{
-				case 1: _thrustLeft.How(); _thrustRightAft.How(); _thrustRight.Hide(); break;
-				case -1: _thrustRight.How(); _thrustLeftAft.How(); _thrustLeft.Hide(); break;
+				case 1: _thrustLeft.Fire(); _thrustRightAft.Fire(); _thrustRight.Hide(); break;
+				case -1: _thrustRight.Fire(); _thrustLeftAft.Fire(); _thrustLeft.Hide(); break;
 			}
 		}
 
@@ -498,11 +496,11 @@ public partial class FlightModelMissile : RigidBody3D
 			DamageManager.Instance.Report(target, damage, hitShape, Source, DamageType.Explosive);
 		}
 
-		GetNode<AudioStreamPlayer3D>("explosion").Play();
-		GetNode<GpuParticles3D>("impact").Emitting = true;
+		_explosionSound.Play();
+		_impactParticles.Emitting = true;
 		Explosion.SpawnAt(this, GlobalPosition); // big space explosion at the impact point
 		HideBody();
-		GetNode<ShapeCast3D>("impactcheck").QueueFree();
+		_collisionCheck.QueueFree();
 		_thrustTime = -1;
 		_hitTarget = true;
 		_despawnAt = _lifeTimer + LingerTime;
@@ -513,17 +511,18 @@ public partial class FlightModelMissile : RigidBody3D
 	{
 		Exploded = true;
 		Burnout();
-		GetNode<Node3D>("missile final_001").Hide();
-		GetNode<Node3D>("Text_008").Hide();
-		GetNodeOrNull<Node3D>("BurnGlow")?.Hide();
+		_hull.Hide();
+		_hullText.Hide();
+		_burnGlow?.Hide();
 	}
 
-	private void OnImpactcheckBodyHit(Node3D collider)
+	private void CheckImpactSweep()
 	{
-		CollisionShape3D hitShape = null;
-		if (_collisionCheck.GetCollisionCount() > 0)
-			hitShape = AsteroidBody.HitShape(collider, _collisionCheck.GetColliderShape(0));
-		MissileImpact(collider, hitShape);
+		_collisionCheck.ForceShapecastUpdate();
+		if (_collisionCheck.GetCollisionCount() == 0) return;
+
+		var collider = _collisionCheck.GetCollider(0) as Node3D;
+		MissileImpact(collider, AsteroidBody.HitShape(collider, _collisionCheck.GetColliderShape(0)));
 	}
 
 	private void OnBodyShapeEntered(Rid bodyRid, Node body, long bodyShapeIndex, long localShapeIndex)

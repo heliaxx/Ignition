@@ -20,28 +20,29 @@ public partial class PlayerShip
 	private const float EnginePowerFollowRate = 0.2f;
 	private float _enginePower = 1.0f;
 
-	private bool _isBoostCharging = false;
+	private enum BoostPhase { Idle, Charging, Boosting }
+
+	private BoostPhase _boostPhase = BoostPhase.Idle;
 	private float _boostChargeTimer = 0.0f;
-	private bool _isBoosting = false;
-	private bool _isBoostDecaying = false;
 	private float _boostTimer = 0.0f;
 	private float _boostDecayTimer = 0.0f;
 	private float _boostCooldownTimer = 0.0f;
 	private float _currentBoostPower = 0.0f;
 	private float _speedAtBoostEnd = 0.0f;
 
-	public bool IsBoosting => _isBoosting || _isBoostDecaying;
+	private bool IsBoostDecaying => _boostDecayTimer > 0.0f;
+
+	public bool IsBoosting => _boostPhase == BoostPhase.Boosting || IsBoostDecaying;
 	public float BoostCooldownRemaining => _boostCooldownTimer;
-	public bool CanBoost => _boostCooldownTimer <= 0.0f && !_isBoosting && !_isBoostCharging
+	public bool CanBoost => _boostCooldownTimer <= 0.0f && _boostPhase == BoostPhase.Idle
 		&& _power.EngineEnergy >= BoostEnergy;
 	public float CurrentBoostPower => _currentBoostPower;
 
 	// Idle and cooled down, for a fresh life.
 	private void InitBoost()
 	{
-		_isBoostCharging = false;
-		_isBoosting = false;
-		_isBoostDecaying = false;
+		_boostPhase = BoostPhase.Idle;
+		_boostDecayTimer = 0.0f;
 		_currentBoostPower = 0.0f;
 		_boostCooldownTimer = 0.0f;
 		_enginePower = 1.0f;
@@ -52,7 +53,7 @@ public partial class PlayerShip
 	private void ActivateBoost()
 	{
 		_power.TryDrawEngine(BoostEnergy);
-		_isBoostCharging = true;
+		_boostPhase = BoostPhase.Charging;
 		_boostChargeTimer = BoostDelay;
 		// Windup peaks as the boost reaches full power after
 		// BoostDelay and BoostSpoolUpTime.
@@ -84,19 +85,18 @@ public partial class PlayerShip
 			_boostCooldownTimer -= delta;
 		}
 
-		if (_isBoostCharging)
+		if (_boostPhase == BoostPhase.Charging)
 		{
 			_boostChargeTimer -= delta;
 			if (_boostChargeTimer <= 0.0f)
 			{
-				_isBoostCharging = false;
-				_isBoosting = true;
-				_isBoostDecaying = false;
+				_boostPhase = BoostPhase.Boosting;
+				_boostDecayTimer = 0.0f;
 				_boostTimer = BoostDuration;
 			}
 		}
 
-		if (_isBoosting)
+		if (_boostPhase == BoostPhase.Boosting)
 		{
 			_boostTimer -= delta;
 
@@ -107,24 +107,17 @@ public partial class PlayerShip
 
 			if (_boostTimer <= 0.0f)
 			{
-				_isBoosting = false;
-				_isBoostDecaying = true;
+				_boostPhase = BoostPhase.Idle;
 				_boostDecayTimer = BoostDecayTime;
 				_boostCooldownTimer = BoostCooldown;
 				_speedAtBoostEnd = Velocity.Length();
 				_boostEndSound?.Play();
 			}
 		}
-		else if (_isBoostDecaying)
+		else if (IsBoostDecaying)
 		{
 			_boostDecayTimer -= delta;
 			_currentBoostPower = Mathf.Max(0.0f, _boostDecayTimer / BoostDecayTime);
-
-			if (_boostDecayTimer <= 0.0f)
-			{
-				_isBoostDecaying = false;
-				_currentBoostPower = 0.0f;
-			}
 		}
 
 		_enginePower = Mathf.MoveToward(_enginePower, _power.EngineFactor, EnginePowerFollowRate * delta);

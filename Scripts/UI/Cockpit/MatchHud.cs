@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Godot;
 
 // The always-on match strip: your score on the left, the clock in the middle, and whoever
@@ -50,14 +48,13 @@ public partial class MatchHud : CanvasLayer
 
 		// The board leader, or the runner-up when that is us: the point is always to show
 		// who you are measured against.
-		List<int> ranked = MatchStats.Entries
-			.Where(e => !e.Value.Left)
-			.OrderByDescending(e => e.Value.Kills)
-			.ThenBy(e => e.Value.Deaths)
-			.Select(e => e.Key)
-			.ToList();
-
-		int rival = ranked.FirstOrDefault(id => id != localId, Participants.None);
+		int rival = Participants.None;
+		foreach ((int id, MatchStats.Entry entry) in Scoreboard.RankedEntries())
+		{
+			if (entry.Left || id == localId) continue;
+			rival = id;
+			break;
+		}
 		_rival.Text = rival == Participants.None ? "" : Row(rival);
 	}
 

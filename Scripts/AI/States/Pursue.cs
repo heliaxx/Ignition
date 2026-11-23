@@ -19,7 +19,7 @@ public partial class Pursue : CombatState
 
         if (distance <= Fighter.WeaponRange)
         {
-            stateMachine.TransitionTo("Joust");
+            stateMachine.TransitionTo(nameof(Joust));
             return;
         }
 

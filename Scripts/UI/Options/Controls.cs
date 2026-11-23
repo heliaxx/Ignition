@@ -32,7 +32,6 @@ public partial class Controls : Control
 	private OptionButton _flightAssistModeDropdown;
 	private const int FlightAssistModeThrust = 0;
 	private const int FlightAssistModeThrottle = 1;
-	private const string Sections = "Center/SettingsPanel/Margin/Sections/";
 	private const int KeybindRowBaseLeftMargin = 0;
 	private const int KeybindRowHoverLeftMargin = 20;
 	private static readonly Color KeybindRowNormalTextColor = HudColors.Gold;
@@ -67,22 +66,22 @@ public partial class Controls : Control
 	public override void _Ready()
 	{
 		InputButtonScene ??= GD.Load<PackedScene>("res://Scenes/UI/Options/InputButton.tscn");
-		_actionList = GetNode<VBoxContainer>(Sections + "KeyboardSettings/KeybindScroll/ActionList");
-		_keybindScroll = GetNode<ScrollContainer>(Sections + "KeyboardSettings/KeybindScroll");
-		_aimSensitivitySlider = GetNode<HSlider>(Sections + "MouseSettings/AimSensitivityRow/AimSensitivitySlider");
-		_aimDeadzoneSlider = GetNode<HSlider>(Sections + "MouseSettings/AimDeadzoneRow/AimDeadzoneSlider");
-		_aimPowerCurveSlider = GetNode<HSlider>(Sections + "MouseSettings/AimPowerCurveRow/AimPowerCurveSlider");
-		_autoCenterSpeedSlider = GetNode<HSlider>(Sections + "MouseSettings/AutoCenterSpeedRow/AutoCenterSpeedSlider");
-		_aimSensitivityValue = GetNode<Label>(Sections + "MouseSettings/AimSensitivityRow/AimSensitivityValue");
-		_aimDeadzoneValue = GetNode<Label>(Sections + "MouseSettings/AimDeadzoneRow/AimDeadzoneValue");
-		_aimPowerCurveValue = GetNode<Label>(Sections + "MouseSettings/AimPowerCurveRow/AimPowerCurveValue");
-		_autoCenterSpeedValue = GetNode<Label>(Sections + "MouseSettings/AutoCenterSpeedRow/AutoCenterSpeedValue");
-		_aimWidgetCheck = GetNode<CheckBox>(Sections + "MouseSettings/AimWidgetRow/AimWidgetCheck");
-		_vectorIndicatorCheck = GetNode<CheckBox>(Sections + "MouseSettings/VectorIndicatorRow/VectorIndicatorCheck");
-		_flightAssistToggleDropdown = GetNode<OptionButton>(Sections + "FlightSettings/FlightAssistToggleRow/FlightAssistToggleDropdown");
+		_actionList = GetNode<VBoxContainer>("%ActionList");
+		_keybindScroll = GetNode<ScrollContainer>("%KeybindScroll");
+		_aimSensitivitySlider = GetNode<HSlider>("%AimSensitivitySlider");
+		_aimDeadzoneSlider = GetNode<HSlider>("%AimDeadzoneSlider");
+		_aimPowerCurveSlider = GetNode<HSlider>("%AimPowerCurveSlider");
+		_autoCenterSpeedSlider = GetNode<HSlider>("%AutoCenterSpeedSlider");
+		_aimSensitivityValue = GetNode<Label>("%AimSensitivityValue");
+		_aimDeadzoneValue = GetNode<Label>("%AimDeadzoneValue");
+		_aimPowerCurveValue = GetNode<Label>("%AimPowerCurveValue");
+		_autoCenterSpeedValue = GetNode<Label>("%AutoCenterSpeedValue");
+		_aimWidgetCheck = GetNode<CheckBox>("%AimWidgetCheck");
+		_vectorIndicatorCheck = GetNode<CheckBox>("%VectorIndicatorCheck");
+		_flightAssistToggleDropdown = GetNode<OptionButton>("%FlightAssistToggleDropdown");
 		_flightAssistToggleDropdown.AddItem("FULL / OFF", FlightAssistToggleOff);
 		_flightAssistToggleDropdown.AddItem("FULL / PARTIAL", FlightAssistTogglePartial);
-		_flightAssistModeDropdown = GetNode<OptionButton>(Sections + "FlightSettings/FlightAssistModeRow/FlightAssistModeDropdown");
+		_flightAssistModeDropdown = GetNode<OptionButton>("%FlightAssistModeDropdown");
 		_flightAssistModeDropdown.AddItem("THRUST", FlightAssistModeThrust);
 		_flightAssistModeDropdown.AddItem("THROTTLE", FlightAssistModeThrottle);
 

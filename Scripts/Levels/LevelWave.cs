@@ -36,7 +36,7 @@ public partial class LevelWave : BaseLevel
 			PortalScene = GD.Load<PackedScene>("res://Scenes/World/Portal.tscn"),
 			PoolSize    = EnemyPoolSize
 		};
-		_spawner.Initialize(NavigationRegion);
+		_spawner.Initialize(this);
 		_spawner.EnemyDied += OnEnemyDied;
 
 		StartWave();
@@ -99,10 +99,6 @@ public partial class LevelWave : BaseLevel
 
 	private void OnPlayerDied()
 	{
-		var deathLabel = Player.GetNodeOrNull<Label>("DeathScreenLayer/DeathScreen/VBoxContainer/DeathLabel");
-		if (deathLabel != null)
-			deathLabel.Text = $"YOU DIED\nWave {_waveNumber} — Kills: {_killCount}";
+		PlayerShip?.SetDeathMessage($"YOU DIED\nWave {_waveNumber} — Kills: {_killCount}");
 	}
-
-	public override void _PhysicsProcess(double delta) { }
 }

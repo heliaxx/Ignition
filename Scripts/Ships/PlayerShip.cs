@@ -117,7 +117,6 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	private Node3D _dustParticles;
 	private GpuParticles3D _dustParticlesGpu;
 	private CanvasLayer _canvasLayer;
-	private CanvasLayer _scoreHud;
 	private Camera3D _cockpitCamera;
 	private Camera3D _externalCamera;
 	private bool _isExternalView = false;
@@ -168,7 +167,6 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 		_canvasLayer = GetNode<CanvasLayer>("HUD");
 		GetNode<AimWidgetVisualizer>("HUD/AimWidgetVisualizer").SetShip(this);
-		_scoreHud = GetParent().GetNodeOrNull<CanvasLayer>("ScoreHUD");
 		_healthBar = GetNodeOrNull<CockpitBar>("HealthBar");
 		_hitSound = GetNodeOrNull<AudioStreamPlayer>("HitSound");
 		_struckSound = GetNodeOrNull<AudioStreamPlayer>("StruckSound");
@@ -248,8 +246,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		// The 2D HUD shows only from the cockpit, as ToggleCameraView has it.
 		if (!IsLocallyControlled) return;
 		bool cockpit = !_isExternalView;
-		_canvasLayer.Visible = cockpit && _showShip;
-		if (_scoreHud != null) _scoreHud.Visible = cockpit && _showShip;
+		SetHudVisible(cockpit && _showShip);
 	}
 
 	private void LoadControlSettings()
@@ -367,14 +364,14 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	// written onto a stand-in, so other players see the same engines burning.
 	public bool ThrustingForward => _engineForward;
 	public bool ThrustingBackward => _engineBackward;
-	public bool ThrusterBoostOn => _isBoosting;
+	public bool ThrusterBoostOn => _boostPhase == BoostPhase.Boosting;
 
 	public void SetRemoteEngines(Vector3 velocity, bool forward, bool backward, bool boosting)
 	{
 		Velocity = velocity;
 		_engineForward = forward;
 		_engineBackward = backward;
-		_isBoosting = boosting;
+		_boostPhase = boosting ? BoostPhase.Boosting : BoostPhase.Idle;
 	}
 
 	// Read from the ship this machine flies and written onto a stand-in, like the engine state.
@@ -388,6 +385,23 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	public void ShowDeathScreen()
 	{
 		if (_deathScreen != null) _deathScreen.Visible = true;
+	}
+
+	// For a level that reports its own result on the death screen.
+	public void SetDeathMessage(string text)
+	{
+		var label = _deathScreen?.GetNodeOrNull<Label>("VBoxContainer/DeathLabel");
+		if (label != null) label.Text = text;
+	}
+
+	[Signal] public delegate void HudVisibilityChangedEventHandler(bool visible);
+
+	public bool IsHudVisible => _canvasLayer.Visible;
+
+	private void SetHudVisible(bool visible)
+	{
+		_canvasLayer.Visible = visible;
+		EmitSignal(SignalName.HudVisibilityChanged, visible);
 	}
 
 	// Everything that follows from the two facts about this ship: whether this machine flies
@@ -475,7 +489,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 			_speedBar.ValueText = $"{shownSpeed:F0} m/s";
 		}
 		UpdateFlightAssistHud();
-		UpdateTargetHUD((float)delta);
+		UpdateTargeting((float)delta);
 		UpdateBounds((float)delta);
 		UpdateShieldHud();
 		_powerDisplay?.ShowPower(_power);
@@ -556,7 +570,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 			foreach (GatlingWeapon gun in _gatlings)
 				gun.StopFiring();
 
-		if (_input.Boost && !_prevInput.Boost && CanBoost && !_isBoosting)
+		if (_input.Boost && !_prevInput.Boost && CanBoost)
 			ActivateBoost();
 
 		if (_input.SecondaryFire && !_prevInput.SecondaryFire)
@@ -687,7 +701,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		_thrust = Vector3.Zero;
 
 		// Forward axis (-Z): boost forces full forward thrust and disables backward.
-		float forward = _isBoosting ? 1.0f : ShipInput.Axis(_input.ThrustForward, _input.ThrustBackward);
+		float forward = _boostPhase == BoostPhase.Boosting ? 1.0f : ShipInput.Axis(_input.ThrustForward, _input.ThrustBackward);
 		float engine = forward < 0.0f ? _currentReverseAcceleration : _currentAcceleration;
 		_thrust -= Transform.Basis.Z * engine * forward;
 		_engineForward = forward > 0.0f;
@@ -702,7 +716,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 			-_input.Roll * _currentRollAcceleration);
 	}
 
-	private bool IsStopping => _input.Stop && !_isBoosting;
+	private bool IsStopping => _input.Stop && _boostPhase != BoostPhase.Boosting;
 
 	// Integrates thrust and torque — or lets the stop key or flight assist steer both — then
 	// caps both against the ship's current limits.
@@ -723,7 +737,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 			_intendedVelocity = Vector3.Zero;
 		}
 
-		if (_isBoostDecaying)
+		if (IsBoostDecaying)
 		{
 			// While boost bleeds off, the cap eases from the boosted speed back to normal.
 			float decayProgress = 1.0f - (_boostDecayTimer / BoostDecayTime);
@@ -786,8 +800,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 		bool cockpit = !_isExternalView;
 		(cockpit ? _cockpitCamera : _externalCamera).MakeCurrent();
-		_canvasLayer.Visible = cockpit && _showShip;
-		if (_scoreHud != null) _scoreHud.Visible = cockpit && _showShip;
+		SetHudVisible(cockpit && _showShip);
 		if (_dustParticles != null) _dustParticles.Visible = cockpit;
 	}
 
@@ -854,7 +867,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		if (_model == null) return;
 
 		float forward;
-		if (_isBoosting)
+		if (_boostPhase == BoostPhase.Boosting)
 			forward = BoostFlame;
 		else if (_engineForward)
 			forward = 0.6f + _currentBoostPower * 0.4f;
@@ -863,7 +876,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		else
 			forward = 0.0f;
 
-		float reverse = _engineBackward && !_isBoosting ? 0.6f : 0.0f;
+		float reverse = _engineBackward && _boostPhase != BoostPhase.Boosting ? 0.6f : 0.0f;
 		_engineLevel = Mathf.Max(forward, reverse);
 		_model.SetThrottle(forward, reverse);
 	}
@@ -887,7 +900,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		if (_engineSound == null || _engineCrackle == null) return;
 
 		// The engine sound is a little louder than the flame, so it is audible even when coasting.
-		bool coasting = !_flightAssist && !_engineForward && !_engineBackward && !_isBoosting;
+		bool coasting = !_flightAssist && !_engineForward && !_engineBackward && _boostPhase != BoostPhase.Boosting;
 		float target = coasting ? 0.0f : _engineLevel / BoostFlame;
 		_engineSoundLevel = Mathf.Lerp(_engineSoundLevel, target, EngineSoundResponse * delta);
 		// Muted outright once faded, rather than left faintly audible.
@@ -928,9 +941,10 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		_engineSoundLevel = Mathf.Lerp(_engineSoundLevel, _engineLevel / BoostFlame, EngineSoundResponse * delta);
 		DriveOutsideEngine(_remoteEngineSound, _engineSoundLevel);
 
-		if (_isBoosting == _remoteWasBoosting) return;
-		_remoteWasBoosting = _isBoosting;
-		if (_isBoosting) _remoteBoostSound?.Play(BoostDelay);
+		bool boosting = _boostPhase == BoostPhase.Boosting;
+		if (boosting == _remoteWasBoosting) return;
+		_remoteWasBoosting = boosting;
+		if (boosting) _remoteBoostSound?.Play(BoostDelay);
 		else _remoteBoostEndSound?.Play();
 	}
 }

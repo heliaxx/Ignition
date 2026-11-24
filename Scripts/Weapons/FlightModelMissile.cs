@@ -499,6 +499,8 @@ public partial class FlightModelMissile : RigidBody3D
 		Explosion.SpawnAt(this, GlobalPosition); // big space explosion at the impact point
 		HideBody();
 		_collisionCheck.QueueFree();
+		SetDeferred(PropertyName.CollisionLayer, 0);
+		SetDeferred(PropertyName.CollisionMask, 0);
 		_thrustTime = -1;
 		_hitTarget = true;
 		_despawnAt = _lifeTimer + LingerTime;

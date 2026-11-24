@@ -115,7 +115,7 @@ public partial class ShipSync : Node
 				_local.ThrustingForward, _local.ThrustingBackward, _local.ThrusterBoostOn, _local.HeadlightsOn,
 				_local.PowerUnits, _local.RespawnCount);
 		else
-			RpcId(1, MethodName.SubmitShipState, position, rotation, velocity,
+			RpcId(NetworkManager.ServerPeerId, MethodName.SubmitShipState, position, rotation, velocity,
 				_local.ThrustingForward, _local.ThrustingBackward, _local.ThrusterBoostOn, _local.HeadlightsOn,
 				_local.PowerUnits, _local.RespawnCount);
 	}

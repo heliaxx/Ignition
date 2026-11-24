@@ -18,7 +18,7 @@ public partial class WeaponSync : Node
 		if (NetworkManager.Instance.IsServer)
 			Rpc(MethodName.SpawnTracer, shooterId, muzzle, inheritedVelocity);
 		else
-			RpcId(1, MethodName.SubmitShot, muzzle, inheritedVelocity);
+			RpcId(NetworkManager.ServerPeerId, MethodName.SubmitShot, muzzle, inheritedVelocity);
 	}
 
 	// Client -> server. The sender id is stamped by the server, so a client cannot draw

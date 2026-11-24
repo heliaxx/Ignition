@@ -78,13 +78,21 @@ public partial class SteamManager : Node
 
 	public string PersonaName => IsAvailable ? _steam.Call("getPersonaName").AsString() : "";
 
+	private const double LobbyCheckInterval = 0.25;
+	private double _sinceLobbyCheck = LobbyCheckInterval;
+
 	public override void _Process(double delta)
 	{
 		if (LobbyId == 0 || !NetworkManager.Instance.IsActive || !NetworkManager.Instance.IsServer)
 		{
 			_published = "";
+			_sinceLobbyCheck = LobbyCheckInterval;
 			return;
 		}
+
+		_sinceLobbyCheck += delta;
+		if (_sinceLobbyCheck < LobbyCheckInterval) return;
+		_sinceLobbyCheck = 0.0;
 
 		Dictionary<string, string> data = LobbyInfo.Current().ToData();
 		string snapshot = string.Join("\n", data.Values);

@@ -32,7 +32,7 @@ public partial class DamageManager : Node
 		if (NetworkManager.Instance.IsServer)
 			ServerRam(aId, bId, amount);
 		else
-			RpcId(1, MethodName.RequestRam, bId, amount);
+			RpcId(NetworkManager.ServerPeerId, MethodName.RequestRam, bId, amount);
 	}
 
 	// Client -> server, for a ram the client's own ship detected. The sender is the other party.
@@ -80,7 +80,7 @@ public partial class DamageManager : Node
 			if (NetworkManager.Instance.IsServer)
 				ServerAsteroidHit(asteroidId, (int)amount);
 			else
-				RpcId(1, MethodName.RequestAsteroidHit, asteroidId, (int)amount);
+				RpcId(NetworkManager.ServerPeerId, MethodName.RequestAsteroidHit, asteroidId, (int)amount, (int)type);
 			return;
 		}
 
@@ -96,7 +96,7 @@ public partial class DamageManager : Node
 		if (NetworkManager.Instance.IsServer)
 			ServerDamage(targetId, amount, Participants.IdOf(source), type);
 		else
-			RpcId(1, MethodName.RequestDamage, targetId, amount, (int)type);
+			RpcId(NetworkManager.ServerPeerId, MethodName.RequestDamage, targetId, amount, (int)type);
 	}
 
 	// Client -> server. The server stamps the attacker from the sender id, so a client can
@@ -159,9 +159,28 @@ public partial class DamageManager : Node
 		ApplyLocal(target, hull, null, source, time);
 	}
 
+	// Client -> server. Checked like a hit on a ship, so a client cannot break rocks faster
+	// than its weapons could.
 	[Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-	private void RequestAsteroidHit(ulong asteroidId, int damage) =>
-		ServerAsteroidHit(asteroidId, damage);
+	private void RequestAsteroidHit(ulong asteroidId, int damage, int type)
+	{
+		if (TryLimitAsteroidClaim(Multiplayer.GetRemoteSenderId(), ref damage, (DamageType)type))
+			ServerAsteroidHit(asteroidId, damage);
+	}
+
+	private static bool TryLimitAsteroidClaim(int senderId, ref int damage, DamageType type)
+	{
+		if (damage <= 0) return false;
+		if (Participants.NodeOf(senderId) is not PlayerShip ship) return false;
+
+		// A missile always breaks a rock; anything else is capped like a hit on a ship.
+		float cap = ship.MaxHitDamage(type);
+		if (type == DamageType.Explosive)
+			cap = FlightModelMissile.AsteroidDamage;
+
+		damage = Mathf.Min(damage, (int)cap);
+		return damage > 0;
+	}
 
 	// Server only. One HP ledger decides the moment a rock dies and the others are told the
 	// result; replicating the damage would let an unevenly landed hit desync which rocks exist.

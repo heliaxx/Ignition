@@ -9,9 +9,6 @@ public static class EventBus
 	// Sent when any settings change (graphics, controls, etc.)
 	public static event Action SettingsChanged;
 
-	// An enemy was killed; the argument is the kill count delta.
-	public static event Action<int> EnemyKilled;
-
 	// The player died.
 	public static event Action PlayerDied;
 
@@ -21,7 +18,6 @@ public static class EventBus
 
 	public static void EmitAudioSettingsChanged() => AudioSettingsChanged?.Invoke();
 	public static void EmitSettingsChanged() => SettingsChanged?.Invoke();
-	public static void EmitEnemyKilled(int count = 1) => EnemyKilled?.Invoke(count);
 	public static void EmitPlayerDied() => PlayerDied?.Invoke();
 	public static void EmitKilled(int victim, int killer) => Killed?.Invoke(victim, killer);
 
@@ -29,7 +25,6 @@ public static class EventBus
 	// handlers.
 	public static void ClearAll()
 	{
-		EnemyKilled = null;
 		PlayerDied = null;
 		Killed = null;
 	}

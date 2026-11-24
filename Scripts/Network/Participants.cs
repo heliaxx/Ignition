@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using Godot;
 
 // Stable per-match ids for the ships a match scores. A Node3D reference cannot cross the
-// network and does not survive a respawn, so anything naming a participant — kill
-// attribution now, the damage and match managers later — uses the id instead.
-// Ids are assigned locally; a networked match will take them from the server.
+// network and does not survive a respawn, so anything naming a participant (kill attribution,
+// DamageManager, MatchManager, MatchStats) uses the id instead. Offline a local counter hands
+// them out; in a networked match a ship's id is its pilot's peer id, the same on every machine.
 public static class Participants
 {
 	public const int None = 0;

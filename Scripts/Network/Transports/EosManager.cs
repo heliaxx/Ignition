@@ -60,14 +60,24 @@ public partial class EosManager : Node
 		NetworkManager.Instance.SessionClosed += LeaveLobby;
 	}
 
+	// Polled rather than signalled: names arriving and the scene changing into a match have no
+	// signal. A few times a second is plenty for someone browsing lobbies.
+	private const double LobbyCheckInterval = 0.5;
+	private double _sinceLobbyCheck = LobbyCheckInterval;
+
 	// Only the host writes the lobby attributes, others just read them.
 	public override void _Process(double delta)
 	{
 		if (!InLobby || !NetworkManager.Instance.IsActive || !NetworkManager.Instance.IsServer)
 		{
 			_published = "";
+			_sinceLobbyCheck = LobbyCheckInterval;
 			return;
 		}
+
+		_sinceLobbyCheck += delta;
+		if (_sinceLobbyCheck < LobbyCheckInterval) return;
+		_sinceLobbyCheck = 0.0;
 
 		Dictionary<string, string> data = LobbyInfo.Current().ToData();
 		string snapshot = string.Join("\n", data.Values);

@@ -31,10 +31,6 @@ public partial class MissileThruster : Node3D
 			_audio.Stop();
 	}
 
-	// Godot's GDExtension/animation hook in the original returned an Error; kept as
-	// a no-op so the missile's start-up loop can call it uniformly.
-	public Error AnimationStart() => Error.Ok;
-
 	// Fire this thruster: reveal the quad and (occasionally) restart the sound.
 	public void Fire()
 	{

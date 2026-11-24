@@ -95,8 +95,6 @@ public partial class LevelWave : BaseLevel
 			_waveLabel.Text = $"Wave {_waveNumber}  ({_aliveInWave} remaining)";
 	}
 
-	public int GetKillCount() => _killCount;
-
 	private void OnPlayerDied()
 	{
 		PlayerShip?.SetDeathMessage($"YOU DIED\nWave {_waveNumber} — Kills: {_killCount}");

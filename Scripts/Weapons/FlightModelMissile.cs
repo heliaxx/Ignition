@@ -33,7 +33,7 @@ public partial class FlightModelMissile : RigidBody3D
 	[Export] public bool ExplodeOnFuelLoss = false;
 	[Export] public float Damage = 60.0f; // dealt to an IDamageable on impact
 	// extreme damage against asteroids so they're always one-shot.
-	private const float AsteroidDamage = 1000.0f;
+	public const float AsteroidDamage = 1000.0f;
 	[Export] public float ArmingTime = 0.2f; // ignore impacts for this duration after launch (seconds)
 	[Export] public float ProximityRadius = 10.0f; // detonate when within this distance of the target (0 = contact only)
 	[Export] public float Lifetime = 15.0f; // seconds before the missile despawns if it never hits anything
@@ -119,11 +119,9 @@ public partial class FlightModelMissile : RigidBody3D
 		_allThrusters.Add(_thrustUp);
 		_allThrusters.Add(_thrustUpAft);
 
-		foreach (MissileThruster t in _allThrusters)
+		if (!ShowAllThrusters)
 		{
-			if (t.AnimationStart() != Error.Ok)
-				GD.PushError(this, " failed to start thruster animation on ", t);
-			if (!ShowAllThrusters)
+			foreach (MissileThruster t in _allThrusters)
 				t.Hide();
 		}
 

@@ -61,7 +61,7 @@ public partial class MissileSync : Node
 		if (NetworkManager.Instance.IsServer)
 			Rpc(MethodName.SpawnCopy, NetworkManager.Instance.LocalPeerId, seq, spawn);
 		else
-			RpcId(1, MethodName.SubmitLaunch, seq, spawn);
+			RpcId(NetworkManager.ServerPeerId, MethodName.SubmitLaunch, seq, spawn);
 	}
 
 	// Copies from a player who is gone: nobody is left to report them despawned.
@@ -85,7 +85,7 @@ public partial class MissileSync : Node
 		if (NetworkManager.Instance.IsServer)
 			Rpc(MethodName.DespawnCopy, NetworkManager.Instance.LocalPeerId, seq, at, detonated);
 		else
-			RpcId(1, MethodName.SubmitDespawn, seq, at, detonated);
+			RpcId(NetworkManager.ServerPeerId, MethodName.SubmitDespawn, seq, at, detonated);
 	}
 
 	public override void _PhysicsProcess(double delta)
@@ -104,7 +104,7 @@ public partial class MissileSync : Node
 			if (NetworkManager.Instance.IsServer)
 				Rpc(MethodName.ApplyState, NetworkManager.Instance.LocalPeerId, owned.Key, owned.Value.GlobalTransform);
 			else
-				RpcId(1, MethodName.SubmitState, owned.Key, owned.Value.GlobalTransform);
+				RpcId(NetworkManager.ServerPeerId, MethodName.SubmitState, owned.Key, owned.Value.GlobalTransform);
 		}
 	}
 

@@ -4,7 +4,7 @@ using Godot;
 
 public partial class NetworkManager : Node
 {
-	private const string ProtocolVersion = "11";
+	private const string ProtocolVersion = "12";
 
 	// Sent by the host, so the client can tell he's been banned.
 	private const string BannedReply = "banned";
@@ -24,6 +24,8 @@ public partial class NetworkManager : Node
 
 	public const int DefaultPort = 30500;
 	public const int MaxPlayers = 12;
+	// Godot always gives the server peer id 1. Offline this machine counts as the server.
+	public const int ServerPeerId = 1;
 
 	public static NetworkManager Instance { get; private set; }
 
@@ -81,7 +83,7 @@ public partial class NetworkManager : Node
 		}
 	}
 
-	public int LocalPeerId => IsActive ? Multiplayer.GetUniqueId() : 1;
+	public int LocalPeerId => IsActive ? Multiplayer.GetUniqueId() : ServerPeerId;
 
 	public IReadOnlyCollection<int> Peers => _peers.Keys;
 
@@ -225,7 +227,7 @@ public partial class NetworkManager : Node
 	// A ban also keeps them out for the rest of the session.
 	public void Kick(int peerId, bool ban)
 	{
-		if (!IsActive || !Multiplayer.IsServer() || peerId == 1 || !_peers.ContainsKey(peerId)) return;
+		if (!IsActive || !Multiplayer.IsServer() || peerId == ServerPeerId || !_peers.ContainsKey(peerId)) return;
 
 		if (ban) _banned.Add(IdentityOf(peerId));
 		RpcId(peerId, MethodName.Removed, (int)(ban ? RemovalReason.Banned : RemovalReason.Kicked));
@@ -360,7 +362,7 @@ public partial class NetworkManager : Node
 		_joined = true;
 		_dropReason = null;
 		_peers[LocalPeerId] = LocalName();
-		RpcId(1, MethodName.SubmitName, LocalName());
+		RpcId(ServerPeerId, MethodName.SubmitName, LocalName());
 		if (_moving) FinishMove();
 		EmitSignal(SignalName.JoinedServer);
 	}

@@ -25,9 +25,6 @@ public record LobbyInfo(string Host, IReadOnlyList<LobbyInfo.Member> Members, in
 
 	public bool InviteOnly => Code.Length > 0;
 
-	// The server always holds peer id 1.
-	private const int ServerPeerId = 1;
-
 	// The lobby this machine is in, as the session currently knows it.
 	public static LobbyInfo Current()
 	{
@@ -40,13 +37,13 @@ public record LobbyInfo(string Host, IReadOnlyList<LobbyInfo.Member> Members, in
 		}
 
 		string code = EosManager.Instance.InLobby ? EosManager.Instance.LobbyCode : "";
-		return new LobbyInfo(net.NameOf(ServerPeerId), members, match.KillLimit, match.TimeLimitMinutes,
+		return new LobbyInfo(net.NameOf(NetworkManager.ServerPeerId), members, match.KillLimit, match.TimeLimitMinutes,
 			match.InMatch, code, match.Mode);
 	}
 
 	private static MemberState MemberStateOf(int peerId)
 	{
-		if (peerId == ServerPeerId) return MemberState.Host;
+		if (peerId == NetworkManager.ServerPeerId) return MemberState.Host;
 		if (MatchManager.Instance.IsReady(peerId)) return MemberState.Ready;
 		return MemberState.Waiting;
 	}

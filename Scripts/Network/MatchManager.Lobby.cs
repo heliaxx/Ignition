@@ -17,8 +17,8 @@ public partial class MatchManager
 	private const int DefaultKillLimit = 15;
 	private const int DefaultTimeLimitMinutes = 10;
 
-	// Lobby sides, mirrored like readiness. The server puts each arrival on the smaller side and
-	// the host can move anyone to the other side.
+	// Lobby sides, mirrored like readiness. The server puts each arrival on the smaller side, the
+	// host can move anyone to the other side and every client can move themselves.
 	private readonly Dictionary<int, int> _lobbyTeams = new();
 
 	public int LobbyTeamOf(int peerId)
@@ -111,6 +111,26 @@ public partial class MatchManager
 			if (_lobbyTeams.TryGetValue(peerId, out int team))
 				_lobbyTeams[peerId] = Teams.Other(team);
 		BroadcastLobby();
+	}
+
+	// Client -> server, like readiness: the server stamps the sender, so a player can only move
+	// themselves.
+	public void SwitchLocalTeam()
+	{
+		if (!NetworkManager.Instance.IsConnected) return;
+
+		if (NetworkManager.Instance.IsServer)
+			SwitchTeams(new[] { NetworkManager.Instance.LocalPeerId });
+		else
+			RpcId(NetworkManager.ServerPeerId, MethodName.RequestTeamSwitch);
+	}
+
+	// Sides are fixed once the match starts, and only mean anything in a team match.
+	[Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+	private void RequestTeamSwitch()
+	{
+		if (InMatch || Mode != MatchMode.TeamDeathmatch) return;
+		SwitchTeams(new[] { Multiplayer.GetRemoteSenderId() });
 	}
 
 	[Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]

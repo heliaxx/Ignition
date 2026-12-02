@@ -462,6 +462,10 @@ public partial class MultiplayerPanel : Control
 			bool canMove = !info.InMatch && SessionTransportName() != "ENET";
 			_players.AddChild(ActionBar(info, teams, canMove));
 		}
+		else if (teams)
+		{
+			_players.AddChild(OwnTeamBar(info));
+		}
 
 		if (teams)
 		{
@@ -524,14 +528,27 @@ public partial class MultiplayerPanel : Control
 				MatchManager.Instance.SwitchTeams(picked);
 			})
 			: null;
-		if (_switchTeams != null) bar.AddChild(_switchTeams);
-		bar.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
 		_makeHost = canMove ? MemberAction("HOST", () => ActOnSinglePick(info, m => OnTransferHost(m.PeerId, m.Name))) : null;
 		_kick = MemberAction("KICK", () => ActOnSinglePick(info, m => OnRemove(m.PeerId, m.Name, ban: false)));
 		_ban = MemberAction("BAN", () => ActOnSinglePick(info, m => OnRemove(m.PeerId, m.Name, ban: true)));
 		if (_makeHost != null) bar.AddChild(_makeHost);
 		bar.AddChild(_kick);
 		bar.AddChild(_ban);
+		bar.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+		if (_switchTeams != null) bar.AddChild(_switchTeams);
+		MenuUtils.WireControls(bar, _click);
+		return bar;
+	}
+
+	// A client can only move themselves.
+	private HBoxContainer OwnTeamBar(LobbyInfo info)
+	{
+		var bar = new HBoxContainer();
+		Button switchTeam = MemberAction("SWITCH TEAM", () => MatchManager.Instance.SwitchLocalTeam());
+		switchTeam.Disabled = info.InMatch;
+		// On the right, where the host has it too.
+		bar.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+		bar.AddChild(switchTeam);
 		MenuUtils.WireControls(bar, _click);
 		return bar;
 	}

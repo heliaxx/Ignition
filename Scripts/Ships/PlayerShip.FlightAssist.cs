@@ -19,6 +19,7 @@ public partial class PlayerShip
 	private bool _togglePartial = false;
 	private bool _throttleMode = false;
 	private float _throttleLever = 0.0f;
+	private bool _hasThrottleAxis;
 
 	// Local velocity the pilot built up under assist. The rest — left over from a turn, from
 	// pushing against the motion, or from flying unassisted — is unintended.
@@ -39,8 +40,15 @@ public partial class PlayerShip
 		if (Input.IsActionJustPressed("flight_assist"))
 			_flightAssist = !_flightAssist;
 
-		float axis = ShipInput.Axis(input.ThrustForward, input.ThrustBackward);
-		if (_throttleMode)
+		float axis = input.Thrust;
+		if (_hasThrottleAxis)
+		{
+			// The throttle axis is a lever, so it sets the throttle directly. The throttle mode is a
+			// button, so it moves the lever up or down.
+			_throttleLever = Mathf.Clamp(ThrottleAxisLever() + axis, -1.0f, 1.0f);
+			input.Thrust = _throttleLever;
+		}
+		else if (_throttleMode)
 		{
 			if (input.Stop)
 				_throttleLever = 0.0f;
@@ -53,6 +61,18 @@ public partial class PlayerShip
 		}
 
 		WriteAssist(ref input);
+	}
+
+	// A real lever rarely rests at exactly zero in the middle, and any thrust at all runs the engine.
+	private const float ThrottleCentreDeadzone = 0.05f;
+
+	// Fully back is full reverse, the middle is stop, fully forward is full power.
+	private static float ThrottleAxisLever()
+	{
+		float travel = Input.GetActionRawStrength(ConfigFileHandler.ThrottleForwardAction)
+			- Input.GetActionRawStrength(ConfigFileHandler.ThrottleBackAction);
+		if (Mathf.Abs(travel) < ThrottleCentreDeadzone) return 0.0f;
+		return travel;
 	}
 
 	private ShipInput HandsOffInput()
@@ -118,8 +138,8 @@ public partial class PlayerShip
 	{
 		float forward = _boostPhase == BoostPhase.Boosting ? 1.0f : _input.Throttle;
 		return new Vector3(
-			ShipInput.Axis(_input.StrafeRight, _input.StrafeLeft),
-			ShipInput.Axis(_input.StrafeUp, _input.StrafeDown),
+			_input.StrafeX,
+			_input.StrafeY,
 			-forward) * _currentMaxSpeed;
 	}
 
@@ -201,8 +221,7 @@ public partial class PlayerShip
 	private void UpdateFlightAssistHud()
 	{
 		if (_speedBar == null) return;
-
-		// The lever only means something in throttle mode, with the full assist holding it.
-		_speedBar.SetMarker(_flightAssist && _throttleMode ? Mathf.Abs(_throttleLever) : null);
+		bool leverHeld = _throttleMode || _hasThrottleAxis;
+		_speedBar.SetMarker(_flightAssist && leverHeld ? Mathf.Abs(_throttleLever) : null);
 	}
 }

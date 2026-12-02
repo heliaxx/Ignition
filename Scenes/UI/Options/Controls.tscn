@@ -76,11 +76,35 @@ size_flags_vertical = 3
 theme_override_constants/separation = 8
 
 [node name="KeyboardSettingsTitle" type="Label" parent="Center/SettingsPanel/Margin/Sections/KeyboardSettings" unique_id=761203562]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
 theme_override_fonts/font = ExtResource("3_oyrkr")
 theme_override_font_sizes/font_size = 30
 text = "KEYBOARD SETTINGS"
+
+[node name="InputProfileRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/Sections/KeyboardSettings" unique_id=150264252]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="InputProfileLabel" type="Label" parent="Center/SettingsPanel/Margin/Sections/KeyboardSettings/InputProfileRow" unique_id=1012482060]
+custom_minimum_size = Vector2(310, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
+theme_override_fonts/font = ExtResource("3_oyrkr")
+theme_override_font_sizes/font_size = 30
+text = "Input Device"
+
+[node name="InputProfileDropdown" type="OptionButton" parent="Center/SettingsPanel/Margin/Sections/KeyboardSettings/InputProfileRow" unique_id=1543005010]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
+theme_override_colors/font_focus_color = Color(0.894118, 0.717647, 0.337255, 1)
+theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
+theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
 
 [node name="KeybindScroll" type="ScrollContainer" parent="Center/SettingsPanel/Margin/Sections/KeyboardSettings" unique_id=913024068]
 unique_name_in_owner = true
@@ -97,6 +121,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="MouseSettingsTitle" type="Label" parent="Center/SettingsPanel/Margin/Sections/MouseSettings" unique_id=1787915022]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
 theme_override_fonts/font = ExtResource("3_oyrkr")
@@ -104,6 +129,7 @@ theme_override_font_sizes/font_size = 30
 text = "MOUSE SETTINGS"
 
 [node name="AimSensitivityRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/Sections/MouseSettings" unique_id=190805283]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
@@ -138,6 +164,7 @@ theme_override_font_sizes/font_size = 30
 text = "0.50"
 
 [node name="AimDeadzoneRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/Sections/MouseSettings" unique_id=1266789265]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
@@ -205,6 +232,7 @@ theme_override_font_sizes/font_size = 30
 text = "2.0"
 
 [node name="AutoCenterSpeedRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/Sections/MouseSettings" unique_id=627908779]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
@@ -236,6 +264,40 @@ theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
 theme_override_fonts/font = ExtResource("3_oyrkr")
 theme_override_font_sizes/font_size = 30
 text = "8.0"
+
+[node name="StickDeadzoneRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/Sections/MouseSettings" unique_id=734621275]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StickDeadzoneLabel" type="Label" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/StickDeadzoneRow" unique_id=437430479]
+custom_minimum_size = Vector2(310, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
+theme_override_fonts/font = ExtResource("3_oyrkr")
+theme_override_font_sizes/font_size = 30
+text = "Stick Deadzone"
+
+[node name="StickDeadzoneSlider" type="HSlider" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/StickDeadzoneRow" unique_id=1936330628]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/slider = SubResource("StyleBoxLine_kb_slider_bg")
+theme_override_styles/grabber_area = SubResource("StyleBoxLine_kb_slider_fill")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxLine_kb_slider_fill")
+max_value = 0.5
+step = 0.01
+value = 0.15
+
+[node name="StickDeadzoneValue" type="Label" parent="Center/SettingsPanel/Margin/Sections/MouseSettings/StickDeadzoneRow" unique_id=196946292]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
+theme_override_fonts/font = ExtResource("3_oyrkr")
+theme_override_font_sizes/font_size = 30
+text = "0.15"
 
 [node name="AimWidgetRow" type="HBoxContainer" parent="Center/SettingsPanel/Margin/Sections/MouseSettings" unique_id=763296588]
 layout_mode = 2

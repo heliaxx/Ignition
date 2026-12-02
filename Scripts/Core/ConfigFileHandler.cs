@@ -21,6 +21,7 @@ public partial class ConfigFileHandler : Node
 
 		Instance = this;
 		GetTree().NodeAdded += OnNodeAdded;
+		Input.JoyConnectionChanged += OnJoyConnectionChanged;
 		ApplyVideoSettings();
 		ApplyKeybindings();
 	}

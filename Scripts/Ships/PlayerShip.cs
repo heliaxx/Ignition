@@ -51,6 +51,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	private float _aimPitch = 0.0f;
 	private const float AimResponsiveness = 18.0f;
 
+	private bool _controllerProfile;
 	private Vector2 _widgetCursor = Vector2.Zero;
 	private bool _widgetCursorInitialized = false;
 	private double _timeSinceLastMouseInput = 0.0;
@@ -270,6 +271,8 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 			_throttleMode = settings["throttle_mode"].AsBool();
 		if (settings.ContainsKey("toggle_partial"))
 			_togglePartial = settings["toggle_partial"].AsBool();
+		_controllerProfile = ConfigFileHandler.Instance.IsControllerProfile;
+		_hasThrottleAxis = ConfigFileHandler.Instance.HasThrottleAxis;
 	}
 
 	public override void _Notification(int what)
@@ -434,8 +437,8 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	{
 		if (InputSuspended) return;
 
-		// While looking around, the mouse turns the view, not the ship.
-		if (@event is InputEventMouseMotion mouseEvent && !Input.IsActionPressed("free_look"))
+		// While looking around, the mouse turns the view, not the ship. A controller aims on its own.
+		if (@event is InputEventMouseMotion mouseEvent && !_controllerProfile && !Input.IsActionPressed("free_look"))
 		{
 			if (!_widgetCursorInitialized)
 			{
@@ -640,12 +643,9 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 		if (!IsAnyPowerKeyDown(input))
 		{
-			input.ThrustForward  = Input.IsActionPressed("thrust_forward");
-			input.ThrustBackward = Input.IsActionPressed("thrust_backward");
-			input.StrafeUp       = Input.IsActionPressed("strafe_up");
-			input.StrafeDown     = Input.IsActionPressed("strafe_down");
-			input.StrafeRight    = Input.IsActionPressed("strafe_right");
-			input.StrafeLeft     = Input.IsActionPressed("strafe_left");
+			input.Thrust  = Input.GetAxis("thrust_backward", "thrust_forward");
+			input.StrafeX = Input.GetAxis("strafe_left", "strafe_right");
+			input.StrafeY = Input.GetAxis("strafe_down", "strafe_up");
 		}
 		input.Stop           = Input.IsActionPressed("stop");
 		input.Roll           = Input.GetActionStrength("roll_right") - Input.GetActionStrength("roll_left");
@@ -654,9 +654,23 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		input.SecondaryFire  = Input.IsActionPressed("secondary_fire");
 		input.Boost          = Input.IsActionPressed("boost");
 
+		if (_controllerProfile)
+			AimWithStick();
 		UpdateAim(delta, ref input);
 		SampleFlightAssist(delta, ref input);
 		return input;
+	}
+
+	// The stick sets the aim cursor directly, so the aim curve, smoothing and widget treat it
+	// exactly as they do the mouse.
+	private void AimWithStick()
+	{
+		var deflection = new Vector2(
+			Input.GetAxis("yaw_left", "yaw_right"),
+			Input.GetAxis("pitch_up", "pitch_down"));
+		Vector2 center = GetViewport().GetVisibleRect().Size / 2.0f;
+		_widgetCursor = center + deflection.LimitLength(1.0f) * AimRadius;
+		_widgetCursorInitialized = true;
 	}
 
 	// Turns the aim cursor's offset from screen centre into pitch and yaw input.
@@ -673,7 +687,9 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 			mag = 1.0f;
 		}
 
-		if (mag < AimDeadzone)
+		// A stick's deadzone is already taken off by the input map.
+		float deadzone = _controllerProfile ? 0.0f : AimDeadzone;
+		if (mag < deadzone)
 		{
 			_aimTargetYaw = 0.0f;
 			_aimTargetPitch = 0.0f;
@@ -701,14 +717,14 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		_thrust = Vector3.Zero;
 
 		// Forward axis (-Z): boost forces full forward thrust and disables backward.
-		float forward = _boostPhase == BoostPhase.Boosting ? 1.0f : ShipInput.Axis(_input.ThrustForward, _input.ThrustBackward);
+		float forward = _boostPhase == BoostPhase.Boosting ? 1.0f : _input.Thrust;
 		float engine = forward < 0.0f ? _currentReverseAcceleration : _currentAcceleration;
 		_thrust -= Transform.Basis.Z * engine * forward;
 		_engineForward = forward > 0.0f;
 		_engineBackward = forward < 0.0f;
 
-		_thrust += Transform.Basis.Y * _currentStrafeAcceleration * ShipInput.Axis(_input.StrafeUp, _input.StrafeDown);
-		_thrust += Transform.Basis.X * _currentStrafeAcceleration * ShipInput.Axis(_input.StrafeRight, _input.StrafeLeft);
+		_thrust += Transform.Basis.Y * _currentStrafeAcceleration * _input.StrafeY;
+		_thrust += Transform.Basis.X * _currentStrafeAcceleration * _input.StrafeX;
 
 		_torque = new Vector3(
 			AimDeflection(_input.Pitch) * _currentPitchAcceleration,
@@ -806,7 +822,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 	private void UpdateAutoCenterCursor(float delta)
 	{
-		if (!AutoCenterCursor || !_widgetCursorInitialized)
+		if (_controllerProfile || !AutoCenterCursor || !_widgetCursorInitialized)
 			return;
 
 		_timeSinceLastMouseInput += delta;

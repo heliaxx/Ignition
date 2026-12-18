@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://vkx8a4w7geby" path="res://Scripts/UI/Menus/MultiplayerPanel.cs" id="1_script"]
 [ext_resource type="Theme" uid="uid://brj8jmsa6vurj" path="res://Resources/Theme/theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://Scripts/UI/Menus/LobbyChat.cs" id="3_lobbychat"]
+[ext_resource type="Script" path="res://Scripts/UI/FadingLines.cs" id="4_lines"]
 
 [sub_resource type="Theme" id="Theme_lobby"]
 Button/font_sizes/font_size = 30
@@ -283,6 +285,45 @@ horizontal_scroll_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
+
+[node name="LobbyChat" type="VBoxContainer" parent="Panel/Margin/Columns/Detail/Info"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("3_lobbychat")
+
+[node name="ChatTitle" type="Label" parent="Panel/Margin/Columns/Detail/Info/LobbyChat"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
+text = "CHAT"
+
+[node name="ChatScroll" type="ScrollContainer" parent="Panel/Margin/Columns/Detail/Info/LobbyChat"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Lines" type="VBoxContainer" parent="Panel/Margin/Columns/Detail/Info/LobbyChat/ChatScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("4_lines")
+MaxLines = 50
+FontSize = 24
+
+[node name="ChatRow" type="HBoxContainer" parent="Panel/Margin/Columns/Detail/Info/LobbyChat"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ChannelButton" type="Button" parent="Panel/Margin/Columns/Detail/Info/LobbyChat/ChatRow"]
+visible = false
+layout_mode = 2
+mouse_default_cursor_shape = 2
+toggle_mode = true
+text = "ALL"
+
+[node name="ChatEdit" type="LineEdit" parent="Panel/Margin/Columns/Detail/Info/LobbyChat/ChatRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Say something..."
 
 [node name="ActionRow" type="HBoxContainer" parent="Panel/Margin/Columns/Detail/Info" unique_id=1610234104]
 layout_mode = 2

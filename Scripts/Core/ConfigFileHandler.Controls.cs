@@ -56,12 +56,17 @@ public partial class ConfigFileHandler
 		{ "target_cycle",    "T"       },
 		{ "target_cycle_all", "F"      },
 		{ "free_look",       "mouse_3" },
-		{ "scoreboard",      "F1"      },
 		{ "power_fill_systems", "Shift+A" },
 		{ "power_fill_engines", "Shift+W" },
 		{ "power_fill_weapons", "Shift+D" },
 		{ "power_balance",   "Shift+S" },
+		{ "chat_all",        "F1"      },
+		{ "chat_team",       "F2"      },
+		{ "scoreboard",      "F4"      },
 	};
+
+	// Chat is typed on a keyboard whatever flies the ship, so its keys stay bound in every profile.
+	private static readonly string[] ChatActions = { "chat_all", "chat_team" };
 
 	private static readonly Dictionary<string, JoyBinding?> DefaultGamepadBindings = new()
 	{
@@ -194,7 +199,7 @@ public partial class ConfigFileHandler
 	// Only the chosen profile is bound; the other profiles' bindings stay saved but unused.
 	public void ApplyKeybindings()
 	{
-		AddControllerOnlyActions();
+		AddCodeOnlyActions();
 		ClearFlightBindings();
 
 		if (IsControllerProfile)
@@ -203,9 +208,11 @@ public partial class ConfigFileHandler
 			ApplyKeyboardBindings();
 	}
 
-	private static void AddControllerOnlyActions()
+	// Actions the project's input map doesn't define.
+	private static void AddCodeOnlyActions()
 	{
 		var actions = new List<string>(StickAimActions) { ThrottleForwardAction, ThrottleBackAction };
+		actions.AddRange(ChatActions);
 		foreach (string action in actions)
 		{
 			if (!InputMap.HasAction(action))
@@ -254,6 +261,13 @@ public partial class ConfigFileHandler
 		ApplyThrottleAxis();
 		foreach (int device in JoyDevices.IndicesOf(JoyDevices.Any))
 			InputMap.ActionAddEvent("menu", PauseButton(device));
+
+		Dictionary<string, InputEvent> keys = LoadKeybindings();
+		foreach (string action in ChatActions)
+		{
+			if (keys.TryGetValue(action, out InputEvent key))
+				InputMap.ActionAddEvent(action, key);
+		}
 	}
 
 	private void ApplyThrottleAxis()

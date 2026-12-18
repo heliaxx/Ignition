@@ -14,6 +14,8 @@
 [ext_resource type="PackedScene" uid="uid://yvagcpnbd5be" path="res://Scenes/Ships/Light.tscn" id="13_light"]
 [ext_resource type="PackedScene" uid="uid://djwlk8w3lms7i" path="res://Scenes/UI/Cockpit/CockpitBar.tscn" id="14_bar"]
 [ext_resource type="PackedScene" uid="uid://fwtipcqqy2mu" path="res://Scenes/UI/Cockpit/CockpitRadar.tscn" id="15_radar"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/Cockpit/CockpitChat.tscn" id="15_chat"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/Cockpit/CockpitEventLog.tscn" id="15_eventlog"]
 [ext_resource type="Script" uid="uid://btvww54ly0slq" path="res://Scripts/Ships/Power/PowerDistributor.cs" id="16_power"]
 [ext_resource type="Script" uid="uid://c68mbwocvr5dt" path="res://Scripts/Ships/Power/PowerDisplay.cs" id="17_power_display"]
 [ext_resource type="Shape3D" path="res://Resources/Collision/BengalHull01.tres" id="20_hull01"]
@@ -170,6 +172,7 @@ Title = "MISSILES"
 [node name="TargetNameReadout" parent="." unique_id=1398205836 instance=ExtResource("7_readout")]
 transform = Transform3D(0.16947965, -0.031589836, 0.05833437, 0.008819855, 0.16934912, 0.06608495, -0.065749995, -0.058711, 0.159229, -0.6402521, -0.29700878, -4.5449767)
 Title = "TARGET"
+MaxValueWidth = 190.0
 
 [node name="TargetDistReadout" parent="." unique_id=81112735 instance=ExtResource("7_readout")]
 transform = Transform3D(0.16949235, -0.031633817, 0.058273632, 0.008874521, 0.1693355, 0.06611173, -0.06570982, -0.05872667, 0.15924017, -0.4498552, -0.28993922, -4.6197376)
@@ -202,6 +205,13 @@ script = ExtResource("17_power_display")
 
 [node name="Radar" parent="." unique_id=1121817329 instance=ExtResource("15_radar")]
 transform = Transform3D(1, 0, 0, 0, 0.941129, 0.338046, 0, -0.338046, 0.941129, 0, -0.42, -4.615)
+
+[node name="ChatMonitor" parent="." instance=ExtResource("15_chat")]
+transform = Transform3D(0.909387, 0, 0.415952, 0, 1, 0, -0.415952, 0, 0.909387, -0.3829, 0.1861, -3.9757)
+
+[node name="EventLogMonitor" parent="." node_paths=PackedStringArray("CoveredBy") instance=ExtResource("15_eventlog")]
+transform = Transform3D(0.909378, 0, -0.41597, 0, 1, 0, 0.41597, 0, 0.909378, 0.3829, 0.1861, -3.9757)
+CoveredBy = NodePath("../BoundsReadout")
 
 [node name="dustParticles" parent="." unique_id=1671658564 instance=ExtResource("8_dust")]
 transform = Transform3D(0, 0, 1, 1, -4.37114e-08, 0, 4.37114e-08, 1, 0, 0, -2.1265, -17.203)

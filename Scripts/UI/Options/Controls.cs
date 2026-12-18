@@ -83,9 +83,11 @@ public partial class Controls : Control
 		{ "power_fill_weapons", "Weapons power" },
 		{ "power_balance", "Power reset" },
 		{ "light", "Light" },
-		{ "scoreboard", "Scoreboard" },
 		{ "camera_switch", "Switch camera" },
-		{ "free_look", "Look around" }
+		{ "free_look", "Look around" },
+		{ "chat_all", "Chat (all)" },
+		{ "chat_team", "Chat (team)" },
+		{ "scoreboard", "Scoreboard" }
 	};
 
 	// The mouse aims and fires on a keyboard, so a controller has those rows too. It has no
@@ -117,8 +119,8 @@ public partial class Controls : Control
 		{ "power_fill_weapons", "Weapons power" },
 		{ "power_balance", "Power reset" },
 		{ "light", "Light" },
-		{ "scoreboard", "Scoreboard" },
-		{ "camera_switch", "Switch camera" }
+		{ "camera_switch", "Switch camera" },
+		{ "scoreboard", "Scoreboard" }
 	};
 
 	public override void _Ready()

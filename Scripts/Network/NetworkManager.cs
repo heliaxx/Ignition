@@ -4,7 +4,7 @@ using Godot;
 
 public partial class NetworkManager : Node
 {
-	private const string ProtocolVersion = "13";
+	private const string ProtocolVersion = "14";
 
 	// Sent by the host, so the client can tell he's been banned.
 	private const string BannedReply = "banned";
@@ -26,6 +26,10 @@ public partial class NetworkManager : Node
 	public const int MaxPlayers = 12;
 	// Godot always gives the server peer id 1. Offline this machine counts as the server.
 	public const int ServerPeerId = 1;
+
+	// A connected peer's name until it sends its own.
+	public const string PendingName = "…";
+	private const string UnnamedPilot = "Pilot";
 
 	public static NetworkManager Instance { get; private set; }
 
@@ -345,7 +349,7 @@ public partial class NetworkManager : Node
 	private void OnPeerConnected(long id)
 	{
 		// Placeholder until the peer says who it is; the roster sync replaces it.
-		_peers[(int)id] = "…";
+		_peers[(int)id] = PendingName;
 		EmitSignal(SignalName.PeerJoined, (int)id);
 	}
 
@@ -372,6 +376,9 @@ public partial class NetworkManager : Node
 	[Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
 	private void SubmitName(string name)
 	{
+		// Checked again here: only an unmodified client keeps to the profile's limits.
+		name = PlainText.OneLine(name, ConfigFileHandler.MaxNameLength);
+		if (name.Length == 0 || name == PendingName) name = UnnamedPilot;
 		_peers[Multiplayer.GetRemoteSenderId()] = name;
 		BroadcastRoster();
 	}

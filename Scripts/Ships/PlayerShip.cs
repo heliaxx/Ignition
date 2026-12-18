@@ -100,6 +100,17 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	}
 	private bool _inputSuspended;
 
+	// Set while the chat line is open: the keyboard types text, so its keys stop flying the ship.
+	// Only the keyboard and mouse profile flies by keys; a controller profile keeps full control.
+	private bool _keyboardInUse;
+
+	private bool KeysBlocked => _keyboardInUse && !_controllerProfile;
+
+	private void OnChatTypingChanged(bool typing)
+	{
+		_keyboardInUse = typing;
+	}
+
 	// Before a match starts and at its end: ship brakes to a halt.
 	public void Park() => _parked = true;
 	public void Unpark() => _parked = false;
@@ -212,6 +223,9 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		{
 			_cockpitCamera.MakeCurrent();
 			EventBus.SettingsChanged += OnSettingsChanged;
+
+			ChatBox chat = GetNodeOrNull<ChatBox>("ChatMonitor");
+			if (chat != null) chat.TypingChanged += OnChatTypingChanged;
 		}
 
 		ApplyActivation();
@@ -240,7 +254,8 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		{
 			"HealthBar", "SpeedBar", "AmmoReadout",
 			"MissilesReadout", "TargetNameReadout", "TargetDistReadout",
-			"TargetHealthBar", "TargetShieldBar", "Radar", "ShieldBar", "PowerDisplay"
+			"TargetHealthBar", "TargetShieldBar", "Radar", "ShieldBar", "PowerDisplay",
+			"ChatMonitor", "EventLogMonitor"
 		})
 			GetNodeOrNull<Node3D>(nodeName)?.SetVisible(_showShip);
 
@@ -501,12 +516,19 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	public override void _PhysicsProcess(double delta)
 	{
 		if (IsLocallyControlled)
-			_input = InputSuspended ? HandsOffInput() : SampleLocalInput((float)delta);
+		{
+			if (InputSuspended)
+				_input = HandsOffInput();
+			else if (KeysBlocked)
+				_input = MouseOnlyInput((float)delta);
+			else
+				_input = SampleLocalInput((float)delta);
+		}
 
 		if (CanAct())
 		{
 			ProcessIntent((float)delta);
-			if (IsLocallyControlled && !InputSuspended) UpdateLocalOnly();
+			if (IsLocallyControlled && !InputSuspended && !KeysBlocked) UpdateLocalOnly();
 		}
 
 		ProcessBoost((float)delta);
@@ -538,6 +560,8 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 				case CockpitBar bar: bar.Visible = false; break;
 				case CockpitRadar radar: radar.Visible = false; break;
 				case PowerDisplay display: display.Visible = false; break;
+				// Chat and match news belong to this machine's own pilot.
+				case CockpitMonitor monitor: monitor.QueueFree(); continue;
 			}
 			StripLocalOnlyNodes(child);
 		}
@@ -659,6 +683,26 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		UpdateAim(delta, ref input);
 		SampleFlightAssist(delta, ref input);
 		return input;
+	}
+
+	private ShipInput MouseOnlyInput(float delta)
+	{
+		ShipInput input = HandsOffInput();
+		input.PrimaryFire = IsMouseActionPressed("primary_fire");
+		input.SecondaryFire = IsMouseActionPressed("secondary_fire");
+		UpdateAim(delta, ref input);
+		return input;
+	}
+
+	// Only the action's mouse buttons count: a key bound to it is busy typing.
+	private static bool IsMouseActionPressed(string action)
+	{
+		foreach (InputEvent bound in InputMap.ActionGetEvents(action))
+		{
+			if (bound is InputEventMouseButton button && Input.IsMouseButtonPressed(button.ButtonIndex))
+				return true;
+		}
+		return false;
 	}
 
 	// The stick sets the aim cursor directly, so the aim curve, smoothing and widget treat it

@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://bmdvuemu3a5ba"]
+
+[ext_resource type="Script" uid="uid://dvrm8ijf4g2ln" path="res://Scripts/UI/Cockpit/ChatBox.cs" id="1_chat"]
+[ext_resource type="Script" uid="uid://bvy78k7adf8ld" path="res://Scripts/UI/FadingLines.cs" id="2_lines"]
+[ext_resource type="FontFile" uid="uid://64qnj4inssje" path="res://Imports/Fonts/Montserrat-Medium.ttf" id="3_font"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_screen"]
+resource_local_to_scene = true
+transparency = 1
+shading_mode = 0
+texture_filter = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_screen"]
+size = Vector2(0.246, 0.12)
+
+[sub_resource type="Theme" id="Theme_monitor"]
+default_font = ExtResource("3_font")
+default_font_size = 26
+
+[node name="CockpitChat" type="Node3D" unique_id=2006796391]
+script = ExtResource("1_chat")
+
+[node name="Screen" type="MeshInstance3D" parent="." unique_id=194247771]
+material_override = SubResource("StandardMaterial3D_screen")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_screen")
+
+[node name="Viewport" type="SubViewport" parent="." unique_id=1028703785]
+disable_3d = true
+transparent_bg = true
+msaa_2d = 2
+size = Vector2i(820, 400)
+render_target_update_mode = 4
+
+[node name="Chat" type="VBoxContainer" parent="Viewport" unique_id=409040192]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 12.0
+offset_right = -18.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme = SubResource("Theme_monitor")
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="Lines" type="VBoxContainer" parent="Viewport/Chat" unique_id=1315838278]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("2_lines")
+MaxLines = 5
+FontSize = 26
+
+[node name="InputRow" type="HBoxContainer" parent="Viewport/Chat" unique_id=1958092206]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Channel" type="Label" parent="Viewport/Chat/InputRow" unique_id=1212111113]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+text = "[ALL]"
+
+[node name="Input" type="LineEdit" parent="Viewport/Chat/InputRow" unique_id=133528051]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
+theme_override_colors/caret_color = Color(0.894118, 0.717647, 0.337255, 1)
+size_flags_horizontal = 3

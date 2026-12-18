@@ -2,7 +2,7 @@ using Godot;
 
 public partial class ConfigFileHandler
 {
-	private const int MaxNameLength = 16;
+	public const int MaxNameLength = 16;
 
 	// The name other players see. It is stored in the config file, and also in Steam's profile if Steam is available.
 	public string LoadPlayerName()

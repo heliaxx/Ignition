@@ -60,12 +60,14 @@ public partial class MultiplayerPanel : Control
 	private Button _copyCode;
 	private Button _leave;
 	private Label _status;
+	private LobbyChat _lobbyChat;
 
 	public override void _Ready()
 	{
 		_click = MenuUtils.AttachButtonSounds(this);
 
 		_name = (LineEdit)FindChild("NameEdit");
+		_name.MaxLength = ConfigFileHandler.MaxNameLength;
 		_name.Text = ConfigFileHandler.Instance.LoadPlayerName();
 		// Saved as it is typed: the name has to be on disk before Host or Join reads it.
 		_name.TextChanged += ConfigFileHandler.Instance.SavePlayerName;
@@ -106,6 +108,7 @@ public partial class MultiplayerPanel : Control
 		};
 		_leave = (Button)FindChild("LeaveButton");
 		_status = (Label)FindChild("StatusLabel");
+		_lobbyChat = (LobbyChat)FindChild("LobbyChat");
 
 		// In MatchMode order.
 		_mode.AddItem("DEATHMATCH");
@@ -401,7 +404,12 @@ public partial class MultiplayerPanel : Control
 		// Any player can invite, not just the host.
 		_invite.Visible = connected && SteamManager.Instance.LobbyId != 0;
 		_leave.Visible = connected;
-		if (connected) _status.Text = Status(net, match);
+		_lobbyChat.Visible = connected;
+		if (connected)
+		{
+			_lobbyChat.Refresh();
+			_status.Text = Status(net, match);
+		}
 	}
 
 	private static string SessionTransportName()

@@ -57,6 +57,7 @@ public partial class MatchManager
 		InPlay = false;
 		_loadWaitLeft = MaxLoadWait;
 		_timeLeft = timeLimitMinutes * 60.0;
+		ChatManager.Instance.ClearHistory();
 		GetTree().ChangeSceneToFile(levelPath);
 	}
 
@@ -215,6 +216,9 @@ public partial class MatchManager
 	private void EndMatch(int winnerId)
 	{
 		_matchOver = true;
+		// Cleared here rather than on the way out, so what is said on the end screen, or by
+		// players already back in the lobby, carries into the lobby.
+		ChatManager.Instance.ClearHistory();
 		EmitSignal(SignalName.MatchEnded, winnerId);
 	}
 

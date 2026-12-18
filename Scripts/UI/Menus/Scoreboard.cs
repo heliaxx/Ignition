@@ -21,9 +21,11 @@ public partial class Scoreboard : CanvasLayer
 	// A deathmatch has one table and TDM fits two on this width.
 	private const float SingleTableWidth = 1000f;
 
-	private static readonly (string Title, float Width)[] Columns =
+	// TeamWidth is for TDM, where two tables share the width: the numbers close up to leave the
+	// names room, but never below the width of their heading.
+	private static readonly (string Title, float Width, float TeamWidth)[] Columns =
 	{
-		("SCORE", 140f), ("KILLS", 110f), ("ASSISTS", 140f), ("DEATHS", 130f),
+		("SCORE", 140f, 80f), ("KILLS", 110f, 70f), ("ASSISTS", 140f, 90f), ("DEATHS", 130f, 85f),
 	};
 
 	private ColorRect _fog;
@@ -194,7 +196,8 @@ public partial class Scoreboard : CanvasLayer
 		var table = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
 		table.AddThemeConstantOverride("separation", 4);
 
-		if (heading != null)
+		bool teamTable = heading != null;
+		if (teamTable)
 		{
 			var title = new HBoxContainer();
 			title.AddThemeConstantOverride("separation", 12);
@@ -207,18 +210,18 @@ public partial class Scoreboard : CanvasLayer
 		var headings = new List<string> { "NAME" };
 		foreach (var column in Columns)
 			headings.Add(column.Title);
-		table.AddChild(Row(headings, ColumnFontSize, WithAlpha(color, 0.65f), null));
+		table.AddChild(Row(headings, ColumnFontSize, WithAlpha(color, 0.65f), null, teamTable));
 
 		foreach ((int id, MatchStats.Entry entry) in entries)
 		{
-			string name = entry.Name.ToUpperInvariant() + (entry.Left ? "  (LEFT)" : "");
 			string[] cells =
 			{
-				name, entry.Score.ToString(), entry.Kills.ToString(), entry.Assists.ToString(), entry.Deaths.ToString(),
+				entry.Name.ToUpperInvariant(), entry.Score.ToString(), entry.Kills.ToString(), entry.Assists.ToString(),
+				entry.Deaths.ToString(),
 			};
 			Color text = entry.Left ? WithAlpha(color, 0.5f) : color;
 			float shade = id == me ? OwnRowShade : RowShade;
-			table.AddChild(Row(cells, RowFontSize, text, WithAlpha(color, shade)));
+			table.AddChild(Row(cells, RowFontSize, text, WithAlpha(color, shade), teamTable, entry.Left));
 		}
 		return table;
 	}
@@ -229,8 +232,9 @@ public partial class Scoreboard : CanvasLayer
 		return color;
 	}
 
-	// The name takes what is left; every number sits right-aligned in its column.
-	private static PanelContainer Row(IEnumerable<string> cells, int fontSize, Color text, Color? shade)
+	// The name takes what is left, cut with "…" if it doesn't fit; every number sits right-aligned in its column.
+	private static PanelContainer Row(IEnumerable<string> cells, int fontSize, Color text, Color? shade, bool teamTable,
+		bool playerLeft = false)
 	{
 		var style = new StyleBoxFlat
 		{
@@ -252,14 +256,19 @@ public partial class Scoreboard : CanvasLayer
 			if (column < 0)
 			{
 				label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-				label.ClipText = true;
+				label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
 			}
 			else
 			{
-				label.CustomMinimumSize = new Vector2(Columns[column].Width, 0);
+				float width = teamTable ? Columns[column].TeamWidth : Columns[column].Width;
+				label.CustomMinimumSize = new Vector2(width, 0);
 				label.HorizontalAlignment = HorizontalAlignment.Right;
 			}
 			line.AddChild(label);
+
+			// A label of its own at the end of the name column, so a long name is cut short instead of the tag.
+			if (column < 0 && playerLeft)
+				line.AddChild(Text("(LEFT)", fontSize, text));
 			column++;
 		}
 		return row;

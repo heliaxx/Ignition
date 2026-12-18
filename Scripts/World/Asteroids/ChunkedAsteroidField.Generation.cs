@@ -138,13 +138,10 @@ public partial class ChunkedAsteroidField
         _loadedChunks[coord] = chunkData;
 
         // Destroyed since the build was dispatched, so the worker's snapshot missed it and it
-        // is still in the mesh. CreateCollisionBody below skips it either way.
+        // is still in the mesh. CreateCollisionBody skips it either way.
         foreach (var a in asteroids)
             if (_destroyedAsteroids.Contains(a.Id))
                 HideAsteroid(a.Id);
-
-        if (IsWithinCollisionRadius(coord))
-            CreateCollisionBody(chunkData);
     }
 
     // Field-local, so an origin shift moves the field and the points together.

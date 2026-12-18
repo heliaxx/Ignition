@@ -79,8 +79,7 @@ public partial class ChunkedAsteroidField
         foreach (var coord in pending)
             _loadQueue.Enqueue(coord);
 
-        // Add/remove collision bodies on chunks based on CollisionRadius
-        UpdateCollisionBodies();
+        DropFarCollisionBodies();
     }
 
     // Synchronous entry point used by _Ready for initial population.
@@ -135,20 +134,50 @@ public partial class ChunkedAsteroidField
         return ChunkDistanceSq(coord, _lastPlayerChunk) <= CollisionRadius * CollisionRadius;
     }
 
-    private void UpdateCollisionBodies()
+    private void DropFarCollisionBodies()
     {
         foreach (var kvp in _loadedChunks)
         {
             var chunk = kvp.Value;
-            bool within = IsWithinCollisionRadius(kvp.Key);
-
-            if (within && chunk.CollisionBody == null)
-                CreateCollisionBody(chunk);
-            else if (!within && chunk.CollisionBody != null)
+            if (chunk.CollisionBody != null && !IsWithinCollisionRadius(kvp.Key))
             {
                 chunk.CollisionBody.QueueFree();
                 chunk.CollisionBody = null;
             }
+        }
+    }
+
+    // Chunk offsets within CollisionRadius, nearest first.
+    private Vector3I[] MakeCollisionOffsets()
+    {
+        var offsets = new List<Vector3I>();
+        for (int x = -CollisionRadius; x <= CollisionRadius; x++)
+        {
+            for (int y = -CollisionRadius; y <= CollisionRadius; y++)
+            {
+                for (int z = -CollisionRadius; z <= CollisionRadius; z++)
+                {
+                    var offset = new Vector3I(x, y, z);
+                    if (ChunkDistanceSq(offset, Vector3I.Zero) <= CollisionRadius * CollisionRadius)
+                        offsets.Add(offset);
+                }
+            }
+        }
+        offsets.Sort((a, b) => ChunkDistanceSq(a, Vector3I.Zero).CompareTo(ChunkDistanceSq(b, Vector3I.Zero)));
+        return offsets.ToArray();
+    }
+
+    // Build collision bodies for up to "budget" number of chunks nearest the player that don't already have one.
+    private void BuildCollisionBodies(int budget)
+    {
+        foreach (Vector3I offset in _collisionOffsets)
+        {
+            if (budget == 0) return;
+            if (!_loadedChunks.TryGetValue(_lastPlayerChunk + offset, out var chunk)) continue;
+            if (chunk.CollisionBody != null) continue;
+
+            CreateCollisionBody(chunk);
+            budget--;
         }
     }
 

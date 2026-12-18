@@ -92,7 +92,7 @@ public partial class ChunkedAsteroidField : Node3D
     private Dictionary<ulong, int> _asteroidHealth = new();
     // Where a rock sits in the chunk this machine built for it. Per-machine: a chunk drops
     // rocks already destroyed when it was built, so the index differs between machines.
-    private sealed class AsteroidSlot
+    private struct AsteroidSlot
     {
         public Vector3I Chunk;
         public int MeshVariant;
@@ -103,6 +103,9 @@ public partial class ChunkedAsteroidField : Node3D
 
     private Node3D _player;
     private Vector3I _lastPlayerChunk;
+
+    private const int CollisionBuildsPerFrame = 2;
+    private Vector3I[] _collisionOffsets;
 
     // Field-local points kept clear of asteroids, captured once in _Ready: a clearance point
     // that moved would re-roll a chunk every time it reloaded.
@@ -158,6 +161,7 @@ public partial class ChunkedAsteroidField : Node3D
 
         _lastPlayerChunk = WorldToChunk(_player.GlobalPosition);
         _playerPrevPos = _player.GlobalPosition;
+        _collisionOffsets = MakeCollisionOffsets();
         SnapshotClearancePoints();
         UpdateChunks();
 
@@ -168,6 +172,7 @@ public partial class ChunkedAsteroidField : Node3D
             if (!_loadedChunks.ContainsKey(coord))
                 LoadChunk(coord);
         }
+        BuildCollisionBodies(int.MaxValue);
     }
 
     public override void _Process(double delta)
@@ -195,6 +200,7 @@ public partial class ChunkedAsteroidField : Node3D
 
         // Gradually load queued chunks to avoid frame spikes
         ProcessChunkQueue();
+        BuildCollisionBodies(CollisionBuildsPerFrame);
     }
 
     private void LoadAsteroidMeshes()

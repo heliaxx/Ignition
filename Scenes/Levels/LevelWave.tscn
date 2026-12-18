@@ -106,9 +106,13 @@ layer = 3
 
 [node name="ChunkedAsteroidField" type="Node3D" parent="." unique_id=1369365015 node_paths=PackedStringArray("SpawnExclusionZones")]
 script = ExtResource("9_psghp")
-LoadRadius = 15
+ChunkSize = 1200.0
+LoadRadius = 10
+CollisionRadius = 4
 LimitUpward = true
+MaxChunksUp = 1
 SpawnExclusionZones = []
+LookAheadChunks = 2
 
 [node name="ScoreHUD" type="CanvasLayer" parent="." unique_id=804187116]
 layer = 2

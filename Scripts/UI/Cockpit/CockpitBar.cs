@@ -18,6 +18,7 @@ public partial class CockpitBar : Node3D
 	private Label3D _empty;
 	private Label3D _value;
 	private string _valueText;
+	private static readonly NodePath TitlePath = "Title";
 
 	[Export]
 	public string Title
@@ -26,7 +27,7 @@ public partial class CockpitBar : Node3D
 		set
 		{
 			_title = value;
-			if (GetNodeOrNull<Label3D>("Title") is Label3D label)
+			if (GetNodeOrNull<Label3D>(TitlePath) is Label3D label)
 				label.Text = value;
 		}
 	}
@@ -38,7 +39,7 @@ public partial class CockpitBar : Node3D
 		set
 		{
 			_titleAlignment = value;
-			var label = GetNodeOrNull<Label3D>("Title");
+			var label = GetNodeOrNull<Label3D>(TitlePath);
 			var track = GetNodeOrNull<MeshInstance3D>("Track");
 			if (label == null || track == null) return;
 
@@ -71,7 +72,7 @@ public partial class CockpitBar : Node3D
 		set
 		{
 			_titleDrop = value;
-			if (GetNodeOrNull<Label3D>("Title") is Label3D label)
+			if (GetNodeOrNull<Label3D>(TitlePath) is Label3D label)
 				label.Position = new Vector3(label.Position.X, -value, label.Position.Z);
 			PlaceValue();
 		}

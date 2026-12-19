@@ -210,10 +210,12 @@ public partial class DamageManager : Node
 		ApplyLocal(target, hull, hitShape, source, Now);
 	}
 
+	private static readonly NodePath ShieldPath = "ShieldComponent";
+
 	private static ShieldComponent ShieldOf(Node3D target)
 	{
 		if (target == null || !IsInstanceValid(target)) return null;
-		return target.GetNodeOrNull<ShieldComponent>("ShieldComponent");
+		return target.GetNodeOrNull<ShieldComponent>(ShieldPath);
 	}
 
 	private static void ApplyLocal(Node3D target, float amount, CollisionShape3D hitShape, Node3D source, double time)

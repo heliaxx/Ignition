@@ -15,6 +15,7 @@ public partial class CockpitReadout : Node3D
 
 	// The widest the value may be drawn, in the label's own pixels. Zero leaves it unlimited.
 	[Export] public float MaxValueWidth = 0.0f;
+	private static readonly NodePath TitlePath = "Title";
 
 	[Export]
 	public string Title
@@ -23,7 +24,7 @@ public partial class CockpitReadout : Node3D
 		set
 		{
 			_title = value;
-			if (GetNodeOrNull<Label3D>("Title") is Label3D label)
+			if (GetNodeOrNull<Label3D>(TitlePath) is Label3D label)
 				label.Text = value;
 		}
 	}

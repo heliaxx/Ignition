@@ -4,7 +4,7 @@ public partial class AsteroidBody : StaticBody3D, IDamageable
 {
 	// Set on each rock's CollisionShape3D: one body holds every rock in a chunk, so the shape
 	// a hit lands on is what says which rock it was.
-	public const string IdMeta = "asteroid_id";
+	public static readonly StringName IdMeta = "asteroid_id";
 
 	public ChunkedAsteroidField Field { get; set; }
 

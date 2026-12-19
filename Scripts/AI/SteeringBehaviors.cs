@@ -94,20 +94,20 @@ public static class SteeringBehaviors
 
     // Pre-allocated arrays to avoid per-frame GC allocations
     private static readonly Vector3[] _rayDirections = new Vector3[9];
-    private static readonly Godot.Collections.Array<Rid> _excludeArray = new() { default };
-    private static readonly PhysicsRayQueryParameters3D _rayQuery = new();
 
     // Raycast ahead and to the sides and steer away from the nearest obstacle.
     // Returns zero if the path is clear. avoidanceUrgency (0-1) is for blending.
-    public static Vector3 ObstacleAvoidance(PhysicsDirectSpaceState3D spaceState,
+    // Takes a top-level RayCast3D rather than querying the space: IntersectRay returns a new
+    // Dictionary per ray, and that garbage caused long GC pauses with many fighters.
+    public static Vector3 ObstacleAvoidance(RayCast3D ray,
                                               Vector3 position, Vector3 velocity, Vector3 forward,
                                               float avoidanceForce, float lookAheadDistance,
-                                              uint collisionMask, Rid excludeRid,
+                                              uint collisionMask,
                                               out float avoidanceUrgency)
     {
         avoidanceUrgency = 0f;
 
-        if (spaceState == null)
+        if (ray == null)
             return Vector3.Zero;
 
         Vector3 moveDir = velocity.LengthSquared() > 1f ? velocity.Normalized() : forward;
@@ -132,23 +132,19 @@ public static class SteeringBehaviors
         int hitCount = 0;
         float closestDistSq = lookAheadDistance * lookAheadDistance;
 
-        _excludeArray[0] = excludeRid;
-
-        _rayQuery.CollisionMask = collisionMask;
-        _rayQuery.Exclude = _excludeArray;
+        ray.CollisionMask = collisionMask;
+        ray.GlobalPosition = position;
 
         for (int i = 0; i < 9; i++)
         {
             Vector3 rayDir = _rayDirections[i];
-            _rayQuery.From = position;
-            _rayQuery.To = position + rayDir * lookAheadDistance;
+            ray.TargetPosition = rayDir * lookAheadDistance;
+            ray.ForceRaycastUpdate();
 
-            var result = spaceState.IntersectRay(_rayQuery);
-
-            if (result.Count > 0)
+            if (ray.IsColliding())
             {
-                Vector3 hitPoint = (Vector3)result["position"];
-                Vector3 hitNormal = (Vector3)result["normal"];
+                Vector3 hitPoint = ray.GetCollisionPoint();
+                Vector3 hitNormal = ray.GetCollisionNormal();
                 float distSq = (hitPoint - position).LengthSquared();
 
                 if (distSq < closestDistSq)

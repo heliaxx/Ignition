@@ -8,6 +8,8 @@ public partial class LaserWeapon : WeaponBase
     // Ship this weapon belongs to, passed to the victim for kill attribution.
     public Node3D Shooter { get; set; }
 
+    private static readonly NodePath BubblePath = "ShieldBubble";
+
     [ExportGroup("Laser")]
     [Export] public float DPS = 15f;
     [Export] public float Range = 500f;
@@ -96,7 +98,7 @@ public partial class LaserWeapon : WeaponBase
 
                 // A raised shield stops the beam where it meets the bubble. The hit itself is
                 // on the hull, which is what the shield absorbs damage for.
-                var bubble = target.GetNodeOrNull<ShieldBubble>("ShieldBubble");
+                var bubble = target.GetNodeOrNull<ShieldBubble>(BubblePath);
                 if (bubble != null && bubble.TryGetBeamEntry(GlobalPosition, hit, out Vector3 entry))
                     beamLen = GlobalPosition.DistanceTo(entry);
             }

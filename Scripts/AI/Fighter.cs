@@ -96,7 +96,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
 
     private float _wanderAngle = 0f;
 
-    private PhysicsDirectSpaceState3D _spaceState;
+    private RayCast3D _avoidanceRay;
     private int _avoidanceFrameCounter = 0;
     public static int AvoidanceFrameInterval = 3; // raycast every Nth physics frame
     private Vector3 _cachedAvoidance = Vector3.Zero;
@@ -154,6 +154,10 @@ public partial class Fighter : CharacterBody3D, IDamageable
                 ?? thrusterMesh.Mesh?.SurfaceGetMaterial(0) as ShaderMaterial;
         _model = GetNodeOrNull<ShipModel>("Model");
         _engineSound = GetNodeOrNull<AudioStreamPlayer3D>("EngineSound");
+        // Top-level so its target is in world axes, not the fighter's
+        // so it can see obstacles in the direction the fighter is heading.
+        _avoidanceRay = new RayCast3D { TopLevel = true, Enabled = false };
+        AddChild(_avoidanceRay);
         // Nobody sits in an NPC cockpit.
         _model?.SetInteriorVisible(false);
         // Stagger avoidance frames across instances so they don't all raycast simultaneously
@@ -192,21 +196,19 @@ public partial class Fighter : CharacterBody3D, IDamageable
     {
         _cacheValid = false;
 
-        _spaceState = GetWorld3D()?.DirectSpaceState;
-
-        // Staggered obstacle avoidance - only raycast every Nth frame
+        // Staggered obstacle avoidance - only raycast every Nth frame.
         _avoidanceFrameCounter++;
         if (_avoidanceFrameCounter >= AvoidanceFrameInterval)
         {
             _avoidanceFrameCounter = 0;
-            if (_spaceState != null && ObstacleAvoidanceForce > 0)
+            if (ObstacleAvoidanceForce > 0)
             {
                 _cachedAvoidance = SteeringBehaviors.ObstacleAvoidance(
-                    _spaceState,
+                    _avoidanceRay,
                     GlobalPosition, Velocity, GetForward(),
                     ObstacleAvoidanceForce,
                     Mathf.Max(ObstacleLookAhead, Velocity.Length() * ObstacleLookAheadTime),
-                    ObstacleCollisionMask, GetRid(),
+                    ObstacleCollisionMask,
                     out _cachedAvoidanceUrgency
                 );
             }

@@ -16,6 +16,8 @@ public partial class CockpitBar : Node3D
 	private MeshInstance3D _fill;
 	private MeshInstance3D _marker;
 	private Label3D _empty;
+	private Label3D _value;
+	private string _valueText;
 
 	[Export]
 	public string Title
@@ -81,8 +83,10 @@ public partial class CockpitBar : Node3D
 	{
 		set
 		{
-			if (GetNodeOrNull<Label3D>("Value") is Label3D label)
-				label.Text = value;
+			// Set every frame, so the label is only touched when the reading changes.
+			if (_value == null || value == _valueText) return;
+			_valueText = value;
+			_value.Text = value;
 		}
 	}
 
@@ -114,6 +118,7 @@ public partial class CockpitBar : Node3D
 		_fill = GetNodeOrNull<MeshInstance3D>("Fill");
 		_marker = GetNodeOrNull<MeshInstance3D>("Marker");
 		_empty = GetNodeOrNull<Label3D>("Empty");
+		_value = GetNodeOrNull<Label3D>("Value");
 
 		// The scene's own root gets Title before its labels exist.
 		Title = _title;

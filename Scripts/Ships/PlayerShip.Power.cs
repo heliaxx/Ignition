@@ -13,10 +13,10 @@ public partial class PlayerShip
 
 	private static void SamplePowerInput(ref ShipInput input)
 	{
-		input.FillSystems  = Input.IsActionPressed("power_fill_systems");
-		input.FillEngines  = Input.IsActionPressed("power_fill_engines");
-		input.FillWeapons  = Input.IsActionPressed("power_fill_weapons");
-		input.PowerBalance = Input.IsActionPressed("power_balance");
+		input.FillSystems  = Input.IsActionPressed(InputActions.PowerFillSystems);
+		input.FillEngines  = Input.IsActionPressed(InputActions.PowerFillEngines);
+		input.FillWeapons  = Input.IsActionPressed(InputActions.PowerFillWeapons);
+		input.PowerBalance = Input.IsActionPressed(InputActions.PowerBalance);
 	}
 
 	private static bool IsAnyPowerKeyDown(ShipInput input)

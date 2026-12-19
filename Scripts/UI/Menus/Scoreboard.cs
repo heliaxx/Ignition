@@ -83,7 +83,7 @@ public partial class Scoreboard : CanvasLayer
 	{
 		if (_final) return;
 
-		bool held = Input.IsActionPressed("scoreboard");
+		bool held = Input.IsActionPressed(InputActions.Scoreboard);
 		if (held == Visible) return;
 
 		Visible = held;

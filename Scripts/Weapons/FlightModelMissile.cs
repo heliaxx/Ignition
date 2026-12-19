@@ -6,7 +6,8 @@ using System.Collections.Generic;
 // the IDamageable it hits, with a proximity fuse and an arming delay.
 public partial class FlightModelMissile : RigidBody3D
 {
-	public const string Group = "missiles";
+	// Every missile in the tree, for the radar and HUD to find the nearest missile.
+	public static readonly List<FlightModelMissile> All = new();
 
 	[ExportGroup("Debug")]
 	[Export] public bool ShowAllThrusters = false;
@@ -88,9 +89,11 @@ public partial class FlightModelMissile : RigidBody3D
 	private float _lifeTimer = 0f;
 	private float _despawnAt = 0f; // set on detonation: when the explosion effects are done
 
+	public override void _EnterTree() => All.Add(this);
+	public override void _ExitTree() => All.Remove(this);
+
 	public override void _Ready()
 	{
-		AddToGroup(Group);
 		_thrustForward = GetNode<MissileThruster>("ThrustEffect");
 		_thrustDown = GetNode<MissileThruster>("ThrustEffect2");
 		_thrustUp = GetNode<MissileThruster>("ThrustEffect5");

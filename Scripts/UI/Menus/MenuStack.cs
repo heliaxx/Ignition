@@ -108,7 +108,7 @@ public partial class MenuStack : CanvasLayer
 
 	public override void _UnhandledInput(InputEvent @event)
 	{
-		if (IsEmpty || !@event.IsActionPressed("menu")) return;
+		if (IsEmpty || !@event.IsActionPressed(InputActions.Menu)) return;
 
 		Pop();
 		GetViewport().SetInputAsHandled();

@@ -453,7 +453,7 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 		if (InputSuspended) return;
 
 		// While looking around, the mouse turns the view, not the ship. A controller aims on its own.
-		if (@event is InputEventMouseMotion mouseEvent && !_controllerProfile && !Input.IsActionPressed("free_look"))
+		if (@event is InputEventMouseMotion mouseEvent && !_controllerProfile && !Input.IsActionPressed(InputActions.FreeLook))
 		{
 			if (!_widgetCursorInitialized)
 			{
@@ -610,22 +610,22 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	// players see the headlights through the ship state.
 	private void UpdateLocalOnly()
 	{
-		if (Input.IsActionJustPressed("light"))
+		if (Input.IsActionJustPressed(InputActions.Light))
 			SetHeadlights(!HeadlightsOn);
 
-		if (Input.IsActionJustPressed("camera_switch"))
+		if (Input.IsActionJustPressed(InputActions.CameraSwitch))
 			ToggleCameraView();
 
-		if (Input.IsActionJustPressed("relative_mouse"))
+		if (Input.IsActionJustPressed(InputActions.RelativeMouse))
 		{
 			AutoCenterCursor = !AutoCenterCursor;
 			ConfigFileHandler.Instance?.SaveControlSettings("relative_mouse", AutoCenterCursor);
 		}
 
-		if (Input.IsActionJustPressed("target_cycle"))
+		if (Input.IsActionJustPressed(InputActions.TargetCycle))
 			CycleTarget();
 
-		if (Input.IsActionJustPressed("target_cycle_all"))
+		if (Input.IsActionJustPressed(InputActions.TargetCycleAll))
 			CycleAllTargets();
 	}
 
@@ -667,16 +667,16 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 
 		if (!IsAnyPowerKeyDown(input))
 		{
-			input.Thrust  = Input.GetAxis("thrust_backward", "thrust_forward");
-			input.StrafeX = Input.GetAxis("strafe_left", "strafe_right");
-			input.StrafeY = Input.GetAxis("strafe_down", "strafe_up");
+			input.Thrust  = Input.GetAxis(InputActions.ThrustBackward, InputActions.ThrustForward);
+			input.StrafeX = Input.GetAxis(InputActions.StrafeLeft, InputActions.StrafeRight);
+			input.StrafeY = Input.GetAxis(InputActions.StrafeDown, InputActions.StrafeUp);
 		}
-		input.Stop           = Input.IsActionPressed("stop");
-		input.Roll           = Input.GetActionStrength("roll_right") - Input.GetActionStrength("roll_left");
+		input.Stop           = Input.IsActionPressed(InputActions.Stop);
+		input.Roll           = Input.GetActionStrength(InputActions.RollRight) - Input.GetActionStrength(InputActions.RollLeft);
 
-		input.PrimaryFire    = Input.IsActionPressed("primary_fire");
-		input.SecondaryFire  = Input.IsActionPressed("secondary_fire");
-		input.Boost          = Input.IsActionPressed("boost");
+		input.PrimaryFire    = Input.IsActionPressed(InputActions.PrimaryFire);
+		input.SecondaryFire  = Input.IsActionPressed(InputActions.SecondaryFire);
+		input.Boost          = Input.IsActionPressed(InputActions.Boost);
 
 		if (_controllerProfile)
 			AimWithStick();
@@ -688,14 +688,14 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	private ShipInput MouseOnlyInput(float delta)
 	{
 		ShipInput input = HandsOffInput();
-		input.PrimaryFire = IsMouseActionPressed("primary_fire");
-		input.SecondaryFire = IsMouseActionPressed("secondary_fire");
+		input.PrimaryFire = IsMouseActionPressed(InputActions.PrimaryFire);
+		input.SecondaryFire = IsMouseActionPressed(InputActions.SecondaryFire);
 		UpdateAim(delta, ref input);
 		return input;
 	}
 
 	// Only the action's mouse buttons count: a key bound to it is busy typing.
-	private static bool IsMouseActionPressed(string action)
+	private static bool IsMouseActionPressed(StringName action)
 	{
 		foreach (InputEvent bound in InputMap.ActionGetEvents(action))
 		{
@@ -710,8 +710,8 @@ public partial class PlayerShip : CharacterBody3D, IDamageable
 	private void AimWithStick()
 	{
 		var deflection = new Vector2(
-			Input.GetAxis("yaw_left", "yaw_right"),
-			Input.GetAxis("pitch_up", "pitch_down"));
+			Input.GetAxis(InputActions.YawLeft, InputActions.YawRight),
+			Input.GetAxis(InputActions.PitchUp, InputActions.PitchDown));
 		Vector2 center = GetViewport().GetVisibleRect().Size / 2.0f;
 		_widgetCursor = center + deflection.LimitLength(1.0f) * AimRadius;
 		_widgetCursorInitialized = true;

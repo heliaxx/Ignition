@@ -84,7 +84,7 @@ public partial class PauseMenu : ColorRect
 		// Esc closes the chat line first.
 		if (ChatBox.IsTyping) return;
 
-		if (@event.IsActionPressed("menu"))
+		if (@event.IsActionPressed(InputActions.Menu))
 		{
 			if (Visible)
 				Unpause();

@@ -15,6 +15,11 @@ public partial class ShieldBubble : MeshInstance3D
 	// Seen from the pilot's seat the bubble surrounds the view, so it lights far more of the screen.
 	private const float OwnShipDimming = 0.15f;
 
+	// Set every frame while the bubble shows.
+	private static readonly StringName HitsParam = "hits";
+	private static readonly StringName SweepParam = "sweep";
+	private static readonly StringName CollapseParam = "collapse";
+
 	private readonly Vector4[] _hits = new Vector4[MaxHits];
 	private int _nextHit;
 	// 0..1 while playing, negative otherwise.
@@ -144,9 +149,9 @@ public partial class ShieldBubble : MeshInstance3D
 		_sweep = Advance(_sweep, dt, SweepDuration);
 		_collapse = Advance(_collapse, dt, CollapseDuration);
 
-		_material.SetShaderParameter("hits", _hits);
-		_material.SetShaderParameter("sweep", _sweep);
-		_material.SetShaderParameter("collapse", _collapse);
+		_material.SetShaderParameter(HitsParam, _hits);
+		_material.SetShaderParameter(SweepParam, _sweep);
+		_material.SetShaderParameter(CollapseParam, _collapse);
 		Visible = active || _sweep >= 0.0f || _collapse >= 0.0f;
 	}
 }

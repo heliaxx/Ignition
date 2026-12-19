@@ -37,7 +37,7 @@ public partial class PlayerShip
 
 	private void SampleFlightAssist(float delta, ref ShipInput input)
 	{
-		if (Input.IsActionJustPressed("flight_assist"))
+		if (Input.IsActionJustPressed(InputActions.FlightAssist))
 			_flightAssist = !_flightAssist;
 
 		float axis = input.Thrust;

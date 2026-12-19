@@ -7,6 +7,7 @@ public partial class ShipModel : Node3D
 {
 	// Per second: how fast the flames follow the throttle.
 	private const float FlameResponse = 8.0f;
+	private static readonly StringName Intensity = "intensity";
 
 	[Export] public MeshInstance3D[] EngineFlames = Array.Empty<MeshInstance3D>();
 	[Export] public MeshInstance3D[] ReverseFlames = Array.Empty<MeshInstance3D>();
@@ -31,9 +32,9 @@ public partial class ShipModel : Node3D
 		_reverse = Mathf.Lerp(_reverse, _reverseTarget, step);
 
 		foreach (ShaderMaterial material in _engineMaterials)
-			material?.SetShaderParameter("intensity", _forward);
+			material?.SetShaderParameter(Intensity, _forward);
 		foreach (ShaderMaterial material in _reverseMaterials)
-			material?.SetShaderParameter("intensity", _reverse);
+			material?.SetShaderParameter(Intensity, _reverse);
 	}
 
 	// Target flame intensities; the flames ease towards them.

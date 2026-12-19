@@ -24,7 +24,7 @@ public partial class FreeLook : Camera3D
 	// Far enough off the rest view that marks pinned to the screen centre would mislead.
 	public bool IsTurned => Mathf.Abs(_yaw) > 1f || Mathf.Abs(_pitch) > 1f;
 
-	private bool IsLooking => Current && Input.IsActionPressed("free_look");
+	private bool IsLooking => Current && Input.IsActionPressed(InputActions.FreeLook);
 
 	public override void _Ready() => _rest = Transform;
 

@@ -53,15 +53,15 @@ public partial class ChatBox : CockpitMonitor
 	{
 		if (!_chat.Visible) return;
 
-		if (IsTyping && @event.IsActionPressed("menu"))
+		if (IsTyping && @event.IsActionPressed(InputActions.Menu))
 		{
 			Close();
 			GetViewport().SetInputAsHandled();
 			return;
 		}
 
-		bool all = @event.IsActionPressed("chat_all");
-		bool team = @event.IsActionPressed("chat_team") && ChatManager.Instance.HasTeamChannel;
+		bool all = @event.IsActionPressed(InputActions.ChatAll);
+		bool team = @event.IsActionPressed(InputActions.ChatTeam) && ChatManager.Instance.HasTeamChannel;
 		if (!all && !team)
 		{
 			if (IsTyping && @event is InputEventKey)

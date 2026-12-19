@@ -106,9 +106,9 @@ public partial class PlayerShip
 	private List<GimbalTarget> FindTargetsInRange()
 	{
 		var targets = new List<GimbalTarget>();
-		foreach (Node node in GetTree().GetNodesInGroup(GimbalTarget.Group))
+		foreach (GimbalTarget target in GimbalTarget.All)
 		{
-			if (node is GimbalTarget target && IsTargetable(target))
+			if (IsTargetable(target))
 				targets.Add(target);
 		}
 		return targets;

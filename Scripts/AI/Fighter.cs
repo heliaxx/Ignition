@@ -129,6 +129,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
     private static readonly List<Fighter> _all = new();
 
     private ShaderMaterial _thrusterMaterial;
+    private static readonly StringName ThrusterIntensity = "intensity";
     private ShipModel _model;
     private AudioStreamPlayer3D _engineSound;
 
@@ -231,7 +232,7 @@ public partial class Fighter : CharacterBody3D, IDamageable
         TickLaserCharge((float)delta);
 
         float intensity = Mathf.Clamp(Velocity.Length() / Speed * 1.2f, 0f, 1.5f);
-        _thrusterMaterial?.SetShaderParameter("intensity", intensity);
+        _thrusterMaterial?.SetShaderParameter(ThrusterIntensity, intensity);
         _model?.SetThrottle(intensity, 0f);
         // 1.5 is the flame at its hottest, which the engine sound takes as full power.
         if (!_isDead) PlayerShip.DriveOutsideEngine(_engineSound, intensity / 1.5f);

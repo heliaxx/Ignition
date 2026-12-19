@@ -26,6 +26,7 @@ public partial class CockpitRadar : Node3D
 	private Control _display;
 	// Refilled on every redraw rather than allocated anew.
 	private readonly List<(Vector3 Local, Color Color, bool IsMissile, bool IsLocked)> _contacts = new();
+	private readonly Vector2[] _ellipsePoints = new Vector2[65];
 
 	public override void _Ready()
 	{
@@ -70,15 +71,15 @@ public partial class CockpitRadar : Node3D
 		DrawMapCenterMarker(center, radius, size);
 
 		_contacts.Clear();
-		foreach (Node node in GetTree().GetNodesInGroup(GimbalTarget.Group))
+		foreach (GimbalTarget gt in GimbalTarget.All)
 		{
-			if (node is not GimbalTarget gt || !gt.IsValid() || gt.TargetOwner == _ship) continue;
+			if (!gt.IsValid() || gt.TargetOwner == _ship) continue;
 			_contacts.Add((ToShip(gt.GlobalPosition), gt.TargetType == GimbalTargetType.Ally ? Ally : Enemy,
 				false, gt == _ship.LockedTarget));
 		}
-		foreach (Node node in GetTree().GetNodesInGroup(FlightModelMissile.Group))
+		foreach (FlightModelMissile m in FlightModelMissile.All)
 		{
-			if (node is not FlightModelMissile m || m.Exploded || m.Source == _ship) continue;
+			if (m.Exploded || m.Source == _ship) continue;
 			_contacts.Add((ToShip(m.GlobalPosition), Missile, true, false));
 		}
 
@@ -144,7 +145,7 @@ public partial class CockpitRadar : Node3D
 
 	private void DrawEllipse(Vector2 center, float radius, Color color)
 	{
-		var points = new Vector2[65];
+		Vector2[] points = _ellipsePoints;
 		for (int i = 0; i < points.Length; i++)
 		{
 			float a = Mathf.Tau * i / (points.Length - 1);

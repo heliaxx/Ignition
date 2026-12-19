@@ -1,12 +1,15 @@
+using System.Collections.Generic;
 using Godot;
 
 public enum GimbalTargetType { Enemy, Ally, Powerup }
 
-// Makes its position targetable by the player's gimbal. Joins the "gimbal_targets"
-// group on ready, uses its parent as owner, and forwards the parent's Died signal.
+// Makes its position targetable by the player's gimbal. Lists itself in All while in the
+// tree, uses its parent as owner, and forwards the parent's Died signal.
 public partial class GimbalTarget : Node3D
 {
-	public const string Group = "gimbal_targets";
+	// Every target in the tree.
+	// This is used for radar and HUD target cycling, and for the gimbal to find the nearest target.
+	public static readonly List<GimbalTarget> All = new();
 
 	[Export] public GimbalTargetType TargetType = GimbalTargetType.Enemy;
 
@@ -26,9 +29,11 @@ public partial class GimbalTarget : Node3D
 	private ShieldComponent _ownerShield;
 	public Node3D TargetOwner => _owner;
 
+	public override void _EnterTree() => All.Add(this);
+	public override void _ExitTree() => All.Remove(this);
+
 	public override void _Ready()
 	{
-		AddToGroup(Group);
 		_owner = GetParentOrNull<Node3D>();
 		_ownerShield = _owner?.GetNodeOrNull<ShieldComponent>("ShieldComponent");
 

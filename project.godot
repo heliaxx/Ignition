@@ -21,7 +21,7 @@ boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
 boot_splash/stretch_mode=0
 boot_splash/image="uid://cpejat4gb5ulf"
-config/icon="uid://cwjdfe4xh5g8c"
+config/icon="uid://cik24xmld26mm"
 
 [autoload]
 

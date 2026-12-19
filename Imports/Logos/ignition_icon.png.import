@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn1btk5nakcdt"
-path="res://.godot/imported/MenuScreen.png-068938c1b094d979fd1d1c1b407296ff.ctex"
+uid="uid://cik24xmld26mm"
+path="res://.godot/imported/ignition_icon.png-0979928d6af08c8af419a39c7eb289fc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Imports/Logos/MenuScreen.png"
-dest_files=["res://.godot/imported/MenuScreen.png-068938c1b094d979fd1d1c1b407296ff.ctex"]
+source_file="res://Imports/Logos/ignition_icon.png"
+dest_files=["res://.godot/imported/ignition_icon.png-0979928d6af08c8af419a39c7eb289fc.ctex"]
 
 [params]
 

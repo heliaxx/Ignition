@@ -304,7 +304,7 @@ MinScale = 30.0
 MaxScale = 90.0
 SpawnExclusionZones = [NodePath("../BigStation"), NodePath("../Player")]
 SpawnExclusionRadius = 1000.0
-LodBias = 40.1
+LodBias = 40.0
 
 [node name="ScoreHUD" type="CanvasLayer" parent="." unique_id=226728588]
 layer = 2

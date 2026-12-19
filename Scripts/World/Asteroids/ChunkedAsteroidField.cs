@@ -62,7 +62,7 @@ public partial class ChunkedAsteroidField : Node3D
     public float SpawnExclusionRadius = 200f; // Minimum spawn distance from exclusion zones
 
     [ExportGroup("Performance")]
-    [Export(PropertyHint.Range, "0.1,50.0,5.0")]
+    [Export(PropertyHint.Range, "0.0,50.0,1.0")]
     public float LodBias = 15.0f; // Higher = more detail at distance
 
     [Export]

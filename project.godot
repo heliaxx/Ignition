@@ -223,6 +223,10 @@ power_balance={
 ]
 }
 
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
 [rendering]
 
 environment/ssao/quality=3

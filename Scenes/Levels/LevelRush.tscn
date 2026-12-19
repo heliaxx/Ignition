@@ -193,6 +193,7 @@ ChunkSize = 400.0
 CollisionRadius = 3
 MinSpacing = 150.0
 SpawnExclusionZones = [null, NodePath("../Player")]
+LodBias = 10.0
 AsyncApplyPerFrame = 2
 
 [node name="FogStreaks" type="FogVolume" parent="." unique_id=304365451]

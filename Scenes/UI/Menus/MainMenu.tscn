@@ -9,6 +9,11 @@ font = ExtResource("2_afw1a")
 font_size = 100
 outline_color = Color(0, 0, 0, 1)
 
+[sub_resource type="Theme" id="Theme_picker"]
+Button/font_sizes/font_size = 30
+Label/font_sizes/font_size = 30
+PopupMenu/font_sizes/font_size = 30
+
 [node name="MainMenu" type="Control" unique_id=863834182]
 process_mode = 3
 custom_minimum_size = Vector2(1920, 1080)
@@ -93,5 +98,27 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 50
 text = "EXIT"
 alignment = 0
+
+[node name="BackgroundPicker" type="VBoxContainer" parent="." unique_id=1353420991]
+propagate_maximum_size = false
+layout_mode = 0
+offset_left = 1600.0
+offset_top = 20.0
+offset_right = 1800.0
+offset_bottom = 70.0
+theme = SubResource("Theme_picker")
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="BackgroundLabel" type="Label" parent="BackgroundPicker" unique_id=1866573353]
+layout_mode = 2
+text = "BACKGROUND"
+horizontal_alignment = 2
+
+[node name="BackgroundOption" type="OptionButton" parent="BackgroundPicker" unique_id=1424886048]
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_default_cursor_shape = 2
+alignment = 2
 
 [node name="MenuBackdrop" parent="." unique_id=348675197 instance=ExtResource("5_backdrop")]

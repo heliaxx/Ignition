@@ -8,8 +8,10 @@ public partial class MainMenu : Control
 	[Export] private Button pveChallengesButton;
 	[Export] private Button multiplayerButton;
 	[Export] private Button exitButton;
+	[Export] private OptionButton backgroundOption;
 
 	private MenuStack _menuStack;
+	private MenuBackdrop _backdrop;
 
 	public override void _Ready()
 	{
@@ -24,6 +26,8 @@ public partial class MainMenu : Control
 		exitButton ??= FindChild("ExitButton") as Button;
 		pveChallengesButton ??= FindChild("PveChallengesButton") as Button;
 		multiplayerButton ??= FindChild("MultiplayerButton") as Button;
+		backgroundOption ??= FindChild("BackgroundOption") as OptionButton;
+		_backdrop = GetNode<MenuBackdrop>("MenuBackdrop");
 
 		MenuUtils.AttachButtonSounds(this);
 
@@ -40,10 +44,29 @@ public partial class MainMenu : Control
 		multiplayerButton.Pressed += OnMultiplayerPressed;
 		exitButton.Pressed += OnExitButtonPressed;
 		optionsButton.Pressed += OnOptionsPressed;
+		SetUpBackgroundPicker();
 
 		// Back from a match: the lobby, or why the session ended without this player leaving it.
 		if (NetworkManager.Instance.IsActive || MatchManager.Instance.HasLeaveReason)
 			OnMultiplayerPressed();
+	}
+
+	private void SetUpBackgroundPicker()
+	{
+		foreach (Worlds.Entry background in Worlds.Backgrounds)
+			backgroundOption.AddItem(background.Name);
+
+		string saved = ConfigFileHandler.Instance.LoadMenuBackground();
+		backgroundOption.Selected = Worlds.IndexOf(Worlds.Backgrounds, saved);
+		_backdrop.ShowBackground(Worlds.ResolveBackground(saved));
+		backgroundOption.ItemSelected += OnBackgroundSelected;
+	}
+
+	private void OnBackgroundSelected(long index)
+	{
+		string id = Worlds.Backgrounds[(int)index].Id;
+		ConfigFileHandler.Instance.SaveMenuBackground(id);
+		_backdrop.ShowBackground(Worlds.ResolveBackground(id));
 	}
 
 	private void OnPveChallengesPressed()
@@ -72,7 +95,7 @@ public partial class MainMenu : Control
 	private void FadeMenu(bool covered)
 	{
 		Tween tween = CreateTween().SetParallel(true);
-		foreach (Control part in new[] { pveChallengesButton.GetParent<Control>(), (Control)FindChild("Label") })
+		foreach (Control part in new[] { pveChallengesButton.GetParent<Control>(), (Control)FindChild("Label"), backgroundOption.GetParent<Control>() })
 			tween.TweenProperty(part, "modulate:a", covered ? 0.0f : 1.0f, _menuStack.FadeTime);
 	}
 }

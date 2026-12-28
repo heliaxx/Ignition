@@ -1,5 +1,5 @@
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using Godot;
 
 public partial class PlayerShip
@@ -53,10 +53,25 @@ public partial class PlayerShip
         _struckSound.PitchScale = (float)GD.RandRange(0.8, 1.2);
         _struckSound.Play();
     }
-    private int _currentAmmo  => _gatlings.Sum(gun => gun.CurrentAmmo);
+
+    private int TotalAmmo()
+    {
+        int total = 0;
+        foreach (GatlingWeapon gun in _gatlings)
+            total += gun.CurrentAmmo;
+        return total;
+    }
+
+    private int TotalMaxAmmo()
+    {
+        int total = 0;
+        foreach (GatlingWeapon gun in _gatlings)
+            total += gun.MaxAmmo;
+        return total;
+    }
 
     // Nothing left to shoot with: every gun dry and no missiles.
-    public bool OutOfAmmo => !UnlimitedAmmo && _currentAmmo <= 0 && !UnlimitedMissiles && _currentMissiles <= 0;
+    public bool OutOfAmmo => !UnlimitedAmmo && TotalAmmo() <= 0 && !UnlimitedMissiles && _currentMissiles <= 0;
 
     private double _timeSinceLastShot = 0.0;
     private double _fireCooldown;
@@ -69,8 +84,34 @@ public partial class PlayerShip
     public void SpawnRelayedShot(Transform3D muzzle, Vector3 inheritedVelocity)
     {
         // Every gun relays its own shots, so the one the shot left from plays it.
-        GatlingWeapon gun = _gatlings.MinBy(g => g.GlobalPosition.DistanceSquaredTo(muzzle.Origin));
+        GatlingWeapon gun = GunNearest(muzzle.Origin);
         gun?.SpawnBullet(muzzle, inheritedVelocity, hasAuthority: false);
+    }
+
+    // Null when the ship has no guns.
+    private GatlingWeapon GunNearest(Vector3 point)
+    {
+        GatlingWeapon nearest = null;
+        float nearestDistanceSq = float.MaxValue;
+        foreach (GatlingWeapon gun in _gatlings)
+        {
+            float distanceSq = gun.GlobalPosition.DistanceSquaredTo(point);
+            if (distanceSq < nearestDistanceSq)
+            {
+                nearest = gun;
+                nearestDistanceSq = distanceSq;
+            }
+        }
+        return nearest;
+    }
+
+    // Call only with at least one gun.
+    private Vector3 GunsMidpoint()
+    {
+        Vector3 sum = Vector3.Zero;
+        foreach (GatlingWeapon gun in _gatlings)
+            sum += gun.GlobalPosition;
+        return sum / _gatlings.Length;
     }
 
     private void InitWeapons()
@@ -82,7 +123,13 @@ public partial class PlayerShip
         _ammoReadout     = GetNodeOrNull<CockpitReadout>("AmmoReadout");
         _missilesReadout = GetNodeOrNull<CockpitReadout>("MissilesReadout");
 
-        _gatlings = GetChildren().OfType<GatlingWeapon>().ToArray();
+        var guns = new List<GatlingWeapon>();
+        foreach (Node child in GetChildren())
+        {
+            if (child is GatlingWeapon gun)
+                guns.Add(gun);
+        }
+        _gatlings = guns.ToArray();
         foreach (GatlingWeapon gun in _gatlings)
         {
             if (UnlimitedGatlingAmmo)
@@ -111,7 +158,7 @@ public partial class PlayerShip
 
     private void Shoot()
     {
-        if (!UnlimitedAmmo && _currentAmmo <= 0) return;
+        if (!UnlimitedAmmo && TotalAmmo() <= 0) return;
 
         foreach (GatlingWeapon gun in _gatlings)
         {
@@ -149,7 +196,7 @@ public partial class PlayerShip
         if (_gatlings.Length > 0)
         {
             spawn = _gatlings[0].GlobalTransform;
-            spawn.Origin = _gatlings.Aggregate(Vector3.Zero, (sum, gun) => sum + gun.GlobalPosition) / _gatlings.Length;
+            spawn.Origin = GunsMidpoint();
         }
         spawn.Origin -= spawn.Basis.Z * 5f;
         instance.Transform = spawn;
@@ -164,7 +211,7 @@ public partial class PlayerShip
     private void UpdateAmmoHUD()
     {
         if (_ammoReadout == null || _gatlings.Length == 0) return;
-        _ammoReadout.Value = UnlimitedAmmo ? "∞" : $"{_currentAmmo}/{_gatlings.Sum(gun => gun.MaxAmmo)}";
+        _ammoReadout.Value = UnlimitedAmmo ? "∞" : $"{TotalAmmo()}/{TotalMaxAmmo()}";
     }
 
     // A full rack for a respawn.

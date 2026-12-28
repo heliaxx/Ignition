@@ -105,11 +105,7 @@ public partial class MultiplayerPanel : Control
 		_friendsSearch = (LineEdit)FindChild("FriendsSearch");
 		_friendsSearch.TextChanged += FilterFriends;
 		_copyCode = (Button)FindChild("CopyCodeButton");
-		_copyCode.Pressed += () =>
-		{
-			DisplayServer.ClipboardSet(EosManager.Instance.LobbyCode);
-			_status.Text = "code copied";
-		};
+		_copyCode.Pressed += OnCopyCode;
 		_leave = (Button)FindChild("LeaveButton");
 		_status = (Label)FindChild("StatusLabel");
 		_lobbyChat = (LobbyChat)FindChild("LobbyChat");
@@ -135,11 +131,7 @@ public partial class MultiplayerPanel : Control
 		_ready.Toggled += pressed => MatchManager.Instance.SetLocalReady(pressed);
 		_start.Pressed += () => MatchManager.Instance.StartMatch();
 		_invite.Pressed += ShowFriends;
-		((Button)FindChild("FriendsBackButton")).Pressed += () =>
-		{
-			_friends.Visible = false;
-			Refresh();
-		};
+		((Button)FindChild("FriendsBackButton")).Pressed += HideFriends;
 		_leave.Pressed += OnLeave;
 		_mode.ItemSelected += index => MatchManager.Instance.SetMode((MatchMode)(int)index);
 		_killLimit.ItemSelected += _ => OnLimitsChanged();
@@ -308,6 +300,12 @@ public partial class MultiplayerPanel : Control
 		_status.Text = $"joining {listing.Info.Host}…";
 	}
 
+	private void OnCopyCode()
+	{
+		DisplayServer.ClipboardSet(EosManager.Instance.LobbyCode);
+		_status.Text = "code copied";
+	}
+
 	private void OnLeave()
 	{
 		NetworkManager.Instance.Leave();
@@ -464,14 +462,16 @@ public partial class MultiplayerPanel : Control
 
 			Button row = MenuUtils.ListRow(_rowGroup, listing.Key == _selectedKey, cells.ToArray());
 			string key = listing.Key;
-			row.Pressed += () =>
-			{
-				_selectedKey = key;
-				Refresh();
-			};
+			row.Pressed += () => SelectGame(key);
 			MenuUtils.WireControls(row, _click);
 			_games.AddChild(row);
 		}
+	}
+
+	private void SelectGame(string key)
+	{
+		_selectedKey = key;
+		Refresh();
 	}
 
 	// The host picks players by clicking them and acts on the picks from a bar above the list,
@@ -549,13 +549,7 @@ public partial class MultiplayerPanel : Control
 		var bar = new HBoxContainer();
 		bar.AddThemeConstantOverride("separation", 12);
 		_switchTeams = teams
-			? MemberAction("SWITCH TEAM", () =>
-			{
-				// Cleared first: on the host the switch rebuilds this list before it returns.
-				int[] picked = _picked.ToArray();
-				_picked.Clear();
-				MatchManager.Instance.SwitchTeams(picked);
-			})
+			? MemberAction("SWITCH TEAM", SwitchPickedTeams)
 			: null;
 		_makeHost = canMove ? MemberAction("HOST", () => ActOnSinglePick(info, m => OnTransferHost(m.PeerId, m.Name))) : null;
 		_kick = MemberAction("KICK", () => ActOnSinglePick(info, m => OnRemove(m.PeerId, m.Name, ban: false)));
@@ -587,13 +581,15 @@ public partial class MultiplayerPanel : Control
 		Button row = MenuUtils.ListRow(group, _picked.Contains(member.PeerId),
 			MenuUtils.Cell(member.Name, Colors.White, expand: true), StateCell(member));
 		int peerId = member.PeerId;
-		row.Toggled += picked =>
-		{
-			if (picked) _picked.Add(peerId);
-			else _picked.Remove(peerId);
-			UpdatePickActions(info);
-		};
+		row.Toggled += picked => OnPlayerPicked(peerId, picked, info);
 		return row;
+	}
+
+	private void OnPlayerPicked(int peerId, bool picked, LobbyInfo info)
+	{
+		if (picked) _picked.Add(peerId);
+		else _picked.Remove(peerId);
+		UpdatePickActions(info);
 	}
 
 	private static HBoxContainer PlainRow(LobbyInfo.Member member)
@@ -643,6 +639,14 @@ public partial class MultiplayerPanel : Control
 		return button;
 	}
 
+	private void SwitchPickedTeams()
+	{
+		// Cleared first: on the host the switch rebuilds this list before it returns.
+		int[] picked = _picked.ToArray();
+		_picked.Clear();
+		MatchManager.Instance.SwitchTeams(picked);
+	}
+
 	private void ShowFriends()
 	{
 		List<SteamManager.Friend> friends = SteamManager.Instance.Friends();
@@ -651,6 +655,12 @@ public partial class MultiplayerPanel : Control
 		_friendsSearch.Text = "";
 		FilterFriends("");
 		_friends.Visible = true;
+		Refresh();
+	}
+
+	private void HideFriends()
+	{
+		_friends.Visible = false;
 		Refresh();
 	}
 
@@ -674,16 +684,19 @@ public partial class MultiplayerPanel : Control
 			// The whole row is the button, like the scenario and lobby lists; one invite per opening.
 			Button row = MenuUtils.ListRow(null, false, cells.ToArray());
 			long id = friend.Id;
-			row.Pressed += () =>
-			{
-				status.Text = SteamManager.Instance.InviteToLobby(id) ? "SENT" : "FAILED";
-				row.Disabled = true;
-				MenuUtils.PaintRow(row);
-			};
+			row.Pressed += () => InviteFriend(id, row, status);
 			row.SetMeta(FriendNameMeta, friend.Name);
 			MenuUtils.WireControls(row, _click);
 			box.AddChild(row);
 		}
+	}
+
+	// row is the friend's list row and status the label in it that shows how the invite went.
+	private void InviteFriend(long friendId, Button row, Label status)
+	{
+		status.Text = SteamManager.Instance.InviteToLobby(friendId) ? "SENT" : "FAILED";
+		row.Disabled = true;
+		MenuUtils.PaintRow(row);
 	}
 
 	private void FilterFriends(string text)

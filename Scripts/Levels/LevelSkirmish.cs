@@ -47,24 +47,33 @@ public partial class LevelSkirmish : BaseLevel
 		_resultLabel = _endScreen.GetNode<Label>("VBoxContainer/CompletionLabel");
 		_freeRoamButton = freeRoamButton;
 		_restartButton = _endScreen.GetNode<Button>("VBoxContainer/RestartButton");
-		_restartButton.Pressed += () =>
-		{
-			_clickSound.Play();
-			GetTree().Paused = false;
-			GetTree().ReloadCurrentScene();
-		};
-
-		mainMenuButton.Pressed += () => { _clickSound.Play(); GetTree().ChangeSceneToFile("res://Scenes/UI/Menus/MainMenu.tscn"); };
-
-		freeRoamButton.Pressed += () => 
-		{ 
-			_clickSound.Play();
-			_endScreen.Visible = false;
-			GetTree().Paused = false;
-			Input.MouseMode = Input.MouseModeEnum.Captured;
-		};
+		_restartButton.Pressed += OnRestartPressed;
+		mainMenuButton.Pressed += OnMainMenuPressed;
+		freeRoamButton.Pressed += OnFreeRoamPressed;
 
 		SpawnEnemies();
+	}
+
+	private void OnRestartPressed()
+	{
+		_clickSound.Play();
+		GetTree().Paused = false;
+		GetTree().ReloadCurrentScene();
+	}
+
+	private void OnMainMenuPressed()
+	{
+		_clickSound.Play();
+		GetTree().ChangeSceneToFile("res://Scenes/UI/Menus/MainMenu.tscn");
+	}
+
+	// Leaves the end screen and lets the player fly on in the cleared level.
+	private void OnFreeRoamPressed()
+	{
+		_clickSound.Play();
+		_endScreen.Visible = false;
+		GetTree().Paused = false;
+		Input.MouseMode = Input.MouseModeEnum.Captured;
 	}
 
 	private void SpawnEnemies()
@@ -92,25 +101,29 @@ public partial class LevelSkirmish : BaseLevel
 
 		var portal = _portalScene.Instantiate<Portal>();
 		AddChild(portal);
-		portal.OpenAt(pos, Player.GlobalPosition, () =>
-		{
-			var enemy = _enemyShip.Instantiate<Fighter>();
-			// Placed before it enters the tree: a body moved after joining the physics world pays
-			// for it with a very slow first collision query.
-			enemy.Position = ToLocal(pos);
-			Vector3 toPlayer = Player.GlobalPosition - pos;
-			enemy.Basis = Basis.LookingAt(toPlayer, Portal.SafeUp(toPlayer));
-			AddChild(enemy);
-			enemy.Died += () =>
-			{
-				OnEnemyKilled();
-				enemy.QueueFree();
-			};
+		portal.OpenAt(pos, Player.GlobalPosition, () => SpawnEnemy(pos));
+	}
 
-			var returnToCenter = enemy.GetNodeOrNull<ReturnToCenter>("StateMachine/ReturnToCenter");
-			if (returnToCenter != null)
-				returnToCenter.CenterPoint = pos;
-		});
+	private void SpawnEnemy(Vector3 pos)
+	{
+		var enemy = _enemyShip.Instantiate<Fighter>();
+		// Placed before it enters the tree: a body moved after joining the physics world pays
+		// for it with a very slow first collision query.
+		enemy.Position = ToLocal(pos);
+		Vector3 toPlayer = Player.GlobalPosition - pos;
+		enemy.Basis = Basis.LookingAt(toPlayer, Portal.SafeUp(toPlayer));
+		AddChild(enemy);
+		enemy.Died += () => OnEnemyDied(enemy);
+
+		var returnToCenter = enemy.GetNodeOrNull<ReturnToCenter>("StateMachine/ReturnToCenter");
+		if (returnToCenter != null)
+			returnToCenter.CenterPoint = pos;
+	}
+
+	private void OnEnemyDied(Fighter enemy)
+	{
+		OnEnemyKilled();
+		enemy.QueueFree();
 	}
 
 	public override void _Process(double delta)

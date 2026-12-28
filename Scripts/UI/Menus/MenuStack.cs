@@ -14,6 +14,7 @@ public partial class MenuStack : CanvasLayer
 	[Export] public float Dim = 0.6f;
 
 	private ColorRect _blur;
+	private ShaderMaterial _blurMaterial;
 	private readonly List<Control> _panels = new();
 
 	public bool IsEmpty => _panels.Count == 0;
@@ -24,14 +25,14 @@ public partial class MenuStack : CanvasLayer
 
 	public override void _Ready()
 	{
-		var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/Blur.gdshader") };
-		material.SetShaderParameter("blur", 0.0f);
-		material.SetShaderParameter("brightness", 1.0f);
+		_blurMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/Blur.gdshader") };
+		_blurMaterial.SetShaderParameter("blur", 0.0f);
+		_blurMaterial.SetShaderParameter("brightness", 1.0f);
 
 		_blur = new ColorRect
 		{
 			Name = "BlurLayer",
-			Material = material,
+			Material = _blurMaterial,
 			Visible = false,
 			// Stop, not Ignore: a blurred menu must not still be clickable.
 			MouseFilter = Control.MouseFilterEnum.Stop,
@@ -53,8 +54,8 @@ public partial class MenuStack : CanvasLayer
 
 		// Restart the blur even when a layer is already open: what sits behind it just
 		// changed, so the panel now being covered should blur in rather than snap.
-		_blur.Material.Set("shader_parameter/blur", 0.0f);
-		_blur.Material.Set("shader_parameter/brightness", 1.0f);
+		_blurMaterial.SetShaderParameter("blur", 0.0f);
+		_blurMaterial.SetShaderParameter("brightness", 1.0f);
 		panel.Modulate = new Color(1, 1, 1, 0);
 
 		Tween tween = CreateTween();

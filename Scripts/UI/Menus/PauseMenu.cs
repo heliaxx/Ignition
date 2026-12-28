@@ -27,14 +27,26 @@ public partial class PauseMenu : ColorRect
 
 		MenuUtils.AttachButtonSounds(this);
 
-		continueButton.Pressed += () => Unpause();
+		// Closing the menu with Esc while a button is held down makes Godot release the mouse on that
+		// button, which presses it. The menu is already hidden by then, so those presses are ignored.
+		continueButton.Pressed += () =>
+		{
+			if (Visible) Unpause();
+		};
 		optionsButton.Pressed += () =>
 		{
+			if (!Visible) return;
 			FadePanel(false);
 			OptionsMenu.Open(this).TreeExiting += () => FadePanel(true);
 		};
-		quitButton.Pressed += () => GetTree().Quit();
-		mainMenuButton.Pressed += () => OnMainMenuButtonPressed();
+		quitButton.Pressed += () =>
+		{
+			if (Visible) GetTree().Quit();
+		};
+		mainMenuButton.Pressed += () =>
+		{
+			if (Visible) OnMainMenuButtonPressed();
+		};
 
 		Unpause();
 	}

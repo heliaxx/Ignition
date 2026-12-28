@@ -466,5 +466,5 @@ theme_override_styles/separator = SubResource("StyleBoxFlat_rr2ug")
 [node name="OptionsTabs" parent="." unique_id=1174897517 instance=ExtResource("99_tabs")]
 layout_mode = 1
 
-[connection signal="pressed" from="BottomButtons/BackBtn" to="." method="_on_back_btn_pressed"]
-[connection signal="pressed" from="BottomButtons/ResetBtn" to="." method="_on_reset_btn_pressed"]
+[connection signal="pressed" from="BottomButtons/BackBtn" to="." method="OnBackButtonPressed"]
+[connection signal="pressed" from="BottomButtons/ResetBtn" to="." method="OnResetButtonPressed"]

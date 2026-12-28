@@ -55,12 +55,12 @@ public partial class Audio : Control
         ShowVolumes();
     }
 
-    private void _on_back_btn_pressed()
+    private void OnBackButtonPressed()
     {
         GetParent<OptionsMenu>().Close();
     }
 
-    private void _on_reset_btn_pressed()
+    private void OnResetButtonPressed()
     {
         ConfigFileHandler.Instance.ResetAudioSettings();
         LoadSettingsIntoUi();

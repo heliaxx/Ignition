@@ -340,7 +340,7 @@ public partial class Controls : Control
 			_actionList.AddChild(button);
 			ApplyKeybindRowHoverBehavior(button);
 			MenuUtils.WireControls(button, _menuClick);
-			button.Pressed += () => _on_input_button_pressed(button, action);
+			button.Pressed += () => OnInputButtonPressed(button, action);
 		}
 	}
 
@@ -383,7 +383,7 @@ public partial class Controls : Control
 		inputLabel?.AddThemeColorOverride("font_color", color);
 	}
 
-	private void _on_input_button_pressed(Button button, string action)
+	private void OnInputButtonPressed(Button button, string action)
 	{
 		if (_isRemapping) return;
 
@@ -606,12 +606,12 @@ public partial class Controls : Control
 		}
 	}
 
-	private void _on_back_btn_pressed()
+	private void OnBackButtonPressed()
 	{
 		GetParent<OptionsMenu>().Close();
 	}
 
-	private void _on_reset_btn_pressed()
+	private void OnResetButtonPressed()
 	{
 		CancelRemap();
 		ConfigFileHandler.Instance.ResetControlSettings();

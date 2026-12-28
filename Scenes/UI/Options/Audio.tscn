@@ -221,5 +221,5 @@ text = "RESET"
 [node name="OptionsTabs" parent="." unique_id=1241868663 instance=ExtResource("99_tabs")]
 layout_mode = 1
 
-[connection signal="pressed" from="HBoxContainer/BackBtn" to="." method="_on_back_btn_pressed"]
-[connection signal="pressed" from="HBoxContainer/ResetBtn" to="." method="_on_reset_btn_pressed"]
+[connection signal="pressed" from="HBoxContainer/BackBtn" to="." method="OnBackButtonPressed"]
+[connection signal="pressed" from="HBoxContainer/ResetBtn" to="." method="OnResetButtonPressed"]

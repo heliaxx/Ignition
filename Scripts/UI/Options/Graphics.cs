@@ -250,7 +250,7 @@ public partial class Graphics : Control
 		presetDropdown.Selected = match >= 0 ? match : Presets.Length;
 	}
 
-	private void _on_preset_dropdown_item_selected(int index)
+	private void OnPresetDropdownItemSelected(int index)
 	{
 		Preset preset = Presets[index];
 		_configHandler.SaveVideoSettings("msaa", preset.Msaa);
@@ -299,53 +299,53 @@ public partial class Graphics : Control
 		upscalerDropdown.SetItemDisabled(IndexOf(Upscalers, "fsr1"), _renderScaleOptions[renderScaleDropdown.Selected] == 100);
 	}
 
-	private void _on_fps_dropdown_item_selected(int index)
+	private void OnFpsDropdownItemSelected(int index)
 	{
 		_configHandler.SaveVideoSettings("fps", _fpsOptions[index] ?? 0);
 		_configHandler.ApplyVideoSettings();
 	}
 
-	private void _on_mode_dropdown_item_selected(int index)
+	private void OnModeDropdownItemSelected(int index)
 	{
 		_configHandler.SaveVideoSettings("mode", Modes[index].Value);
 		_configHandler.ApplyVideoSettings();
 		UpdateResolutionEnabled();
 	}
 
-	private void _on_vsync_dropdown_item_selected(int index)
+	private void OnVsyncDropdownItemSelected(int index)
 	{
 		_configHandler.SaveVideoSettings("vsync", VsyncModes[index].Value);
 		_configHandler.ApplyVideoSettings();
 	}
 
-	private void _on_fxaa_check_toggled(bool toggled)
+	private void OnFxaaCheckToggled(bool toggled)
 	{
 		_configHandler.SaveVideoSettings("fxaa", toggled);
 		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
-	private void _on_taa_check_toggled(bool toggled)
+	private void OnTaaCheckToggled(bool toggled)
 	{
 		_configHandler.SaveVideoSettings("taa", toggled);
 		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
-	private void _on_msaa_dropdown_item_selected(int index)
+	private void OnMsaaDropdownItemSelected(int index)
 	{
 		_configHandler.SaveVideoSettings("msaa", MsaaLevels[index].Value);
 		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
-	private void _on_resolution_dropdown_item_selected(int index)
+	private void OnResolutionDropdownItemSelected(int index)
 	{
 		_configHandler.SaveVideoSettings("resolution", Resolutions[index].Value);
 		_configHandler.ApplyVideoSettings();
 	}
 
-	private void _on_render_scale_dropdown_item_selected(int index)
+	private void OnRenderScaleDropdownItemSelected(int index)
 	{
 		_configHandler.SaveVideoSettings("render_scale", _renderScaleOptions[index]);
 		_configHandler.ApplyVideoSettings();
@@ -354,7 +354,7 @@ public partial class Graphics : Control
 		UpdatePresetSelection();
 	}
 
-	private void _on_upscaler_dropdown_item_selected(int index)
+	private void OnUpscalerDropdownItemSelected(int index)
 	{
 		_configHandler.SaveVideoSettings("upscaler", Upscalers[index].Value);
 		_configHandler.ApplyVideoSettings();
@@ -363,42 +363,42 @@ public partial class Graphics : Control
 		UpdatePresetSelection();
 	}
 
-	private void _on_ssao_check_toggled(bool toggled)
+	private void OnSsaoCheckToggled(bool toggled)
 	{
 		_configHandler.SaveVideoSettings("ssao", toggled);
 		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
-	private void _on_volumetric_fog_check_toggled(bool toggled)
+	private void OnVolumetricFogCheckToggled(bool toggled)
 	{
 		_configHandler.SaveVideoSettings("volumetric_fog", toggled);
 		_configHandler.ApplyVideoSettings();
 		UpdatePresetSelection();
 	}
 
-	private void _on_fps_meter_check_toggled(bool toggled)
+	private void OnFpsMeterCheckToggled(bool toggled)
 	{
 		_configHandler.SaveVideoSettings("show_fps_meter", toggled);
 	}
 
-	private void _on_ship_model_check_toggled(bool toggled)
+	private void OnShipModelCheckToggled(bool toggled)
 	{
 		_configHandler.SaveVideoSettings("show_ship_model", toggled);
 	}
 
-	private void _on_cockpit_fov_slider_value_changed(double value)
+	private void OnCockpitFovSliderValueChanged(double value)
 	{
 		_configHandler.SaveVideoSettings("cockpit_fov", (int)value);
 		cockpitFovValue.Text = $"{(int)value}°";
 	}
 
-	private void _on_back_btn_pressed()
+	private void OnBackButtonPressed()
 	{
 		GetParent<OptionsMenu>().Close();
 	}
 
-	private void _on_reset_btn_pressed()
+	private void OnResetButtonPressed()
 	{
 		_configHandler.ResetVideoSettings();
 		LoadCurrentSettings();

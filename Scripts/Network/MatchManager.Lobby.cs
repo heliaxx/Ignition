@@ -12,6 +12,8 @@ public partial class MatchManager
 	public int KillLimit { get; private set; } = DefaultKillLimit;
 	public int TimeLimitMinutes { get; private set; } = DefaultTimeLimitMinutes;
 	public MatchMode Mode { get; private set; } = MatchMode.Deathmatch;
+	public string ArenaId { get; private set; } = DeathmatchArenas[0];
+	public string BackgroundId { get; private set; } = DefaultBackground;
 
 	// What the host starts from; the lobby offers a few values around them.
 	private const int DefaultKillLimit = 15;
@@ -102,6 +104,16 @@ public partial class MatchManager
 		BroadcastLobby();
 	}
 
+	// Host only, like the limits.
+	public void SetWorld(string arenaId, string backgroundId)
+	{
+		if (!NetworkManager.Instance.IsServer) return;
+
+		ArenaId = arenaId;
+		BackgroundId = backgroundId;
+		BroadcastLobby();
+	}
+
 	// Host only: each player goes to the side they are not on, so picks from both sides swap.
 	public void SwitchTeams(IEnumerable<int> peerIds)
 	{
@@ -157,7 +169,8 @@ public partial class MatchManager
 		for (int i = 0; i < teamPeers.Length; i++)
 			teamSides[i] = _lobbyTeams[teamPeers[i]];
 
-		Rpc(MethodName.SyncLobby, _ready.ToArray(), KillLimit, TimeLimitMinutes, (int)Mode, teamPeers, teamSides);
+		Rpc(MethodName.SyncLobby, _ready.ToArray(), KillLimit, TimeLimitMinutes, (int)Mode, ArenaId, BackgroundId,
+			teamPeers, teamSides);
 	}
 
 	// Server: whoever left gives up their side, and whoever has none joins the smaller one.
@@ -179,13 +192,16 @@ public partial class MatchManager
 	}
 
 	[Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-	private void SyncLobby(int[] ready, int killLimit, int timeLimitMinutes, int mode, int[] teamPeers, int[] teamSides)
+	private void SyncLobby(int[] ready, int killLimit, int timeLimitMinutes, int mode, string arenaId,
+		string backgroundId, int[] teamPeers, int[] teamSides)
 	{
 		_ready.Clear();
 		foreach (int peerId in ready) _ready.Add(peerId);
 		KillLimit = killLimit;
 		TimeLimitMinutes = timeLimitMinutes;
 		Mode = (MatchMode)mode;
+		ArenaId = arenaId;
+		BackgroundId = backgroundId;
 		_lobbyTeams.Clear();
 		for (int i = 0; i < teamPeers.Length; i++) _lobbyTeams[teamPeers[i]] = teamSides[i];
 		EmitSignal(SignalName.LobbyChanged);

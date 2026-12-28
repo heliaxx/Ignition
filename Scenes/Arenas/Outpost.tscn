@@ -1,0 +1,70 @@
+[gd_scene format=3 uid="uid://dyi7kg8v3ffaa"]
+
+[ext_resource type="Script" uid="uid://bwpdy447817x3" path="res://Scripts/World/Asteroids/ChunkedAsteroidField.cs" id="9_6rtd5"]
+[ext_resource type="PackedScene" uid="uid://00enhsw64eas" path="res://Scenes/World/BigStation.tscn" id="11_4pajc"]
+[ext_resource type="Material" uid="uid://bcjj72a158t5m" path="res://Resources/Materials/FogStreaksMaterial.tres" id="13_fogstreak"]
+[ext_resource type="Script" uid="uid://brl065fjpdwib" path="res://Scripts/Levels/Arena.cs" id="arena_script"]
+
+[node name="Arena" type="Node3D" unique_id=2122432582]
+script = ExtResource("arena_script")
+BoundsRadius = 2500.0
+
+[node name="PlayerStart" type="Marker3D" parent="." unique_id=1084078643]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -500, 0, 0)
+
+[node name="FogStreaks" type="FogVolume" parent="." unique_id=1377953489]
+shape = 4
+material = ExtResource("13_fogstreak")
+
+[node name="ChunkedAsteroidField" type="Node3D" parent="." unique_id=663903800 node_paths=PackedStringArray("SpawnExclusionZones")]
+script = ExtResource("9_6rtd5")
+ChunkSize = 1200.0
+LoadRadius = 12
+CollisionRadius = 4
+MinSpacing = 500.0
+MinScale = 30.0
+MaxScale = 60.0
+SpawnExclusionZones = [NodePath("../BigStation"), NodePath("../SpawnPoints/Spawn0"), NodePath("../SpawnPoints/Spawn1"), NodePath("../SpawnPoints/Spawn2"), NodePath("../SpawnPoints/Spawn3"), NodePath("../SpawnPoints/Spawn4"), NodePath("../SpawnPoints/Spawn5"), NodePath("../SpawnPoints/Spawn6"), NodePath("../SpawnPoints/Spawn7"), NodePath("../SpawnPoints/Spawn8"), NodePath("../SpawnPoints/Spawn9"), NodePath("../SpawnPoints/Spawn10"), NodePath("../SpawnPoints/Spawn11")]
+SpawnExclusionRadius = 350.0
+LookAheadChunks = 2
+
+[node name="BigStation" parent="." unique_id=1039518398 instance=ExtResource("11_4pajc")]
+transform = Transform3D(29.8357, -3.13585, 0, 3.11868, 29.6722, -3.13585, 0.327786, 3.11868, 29.8357, 0, 0, 0)
+
+[node name="SpawnPoints" type="Node3D" parent="." unique_id=912825841]
+
+[node name="Spawn0" type="Marker3D" parent="SpawnPoints" unique_id=177381997]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1400, 0, 0)
+
+[node name="Spawn1" type="Marker3D" parent="SpawnPoints" unique_id=992575010]
+transform = Transform3D(0.5, 0, -0.866025, 0, 1, 0, 0.866025, 0, 0.5, 1212.436, 0, 700)
+
+[node name="Spawn2" type="Marker3D" parent="SpawnPoints" unique_id=2102863117]
+transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, 700, 0, 1212.436)
+
+[node name="Spawn3" type="Marker3D" parent="SpawnPoints" unique_id=1351664341]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1400)
+
+[node name="Spawn4" type="Marker3D" parent="SpawnPoints" unique_id=1768447389]
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -700, 0, 1212.436)
+
+[node name="Spawn5" type="Marker3D" parent="SpawnPoints" unique_id=956513448]
+transform = Transform3D(0.5, 0, 0.866025, 0, 1, 0, -0.866025, 0, 0.5, -1212.436, 0, 700)
+
+[node name="Spawn6" type="Marker3D" parent="SpawnPoints" unique_id=1225433045]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1400, 0, 0)
+
+[node name="Spawn7" type="Marker3D" parent="SpawnPoints" unique_id=1537220994]
+transform = Transform3D(-0.5, 0, 0.866025, 0, 1, 0, -0.866025, 0, -0.5, -1212.436, 0, -700)
+
+[node name="Spawn8" type="Marker3D" parent="SpawnPoints" unique_id=1735170125]
+transform = Transform3D(-0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866025, -700, 0, -1212.436)
+
+[node name="Spawn9" type="Marker3D" parent="SpawnPoints" unique_id=1303055745]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1400)
+
+[node name="Spawn10" type="Marker3D" parent="SpawnPoints" unique_id=2126509474]
+transform = Transform3D(-0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866025, 700, 0, -1212.436)
+
+[node name="Spawn11" type="Marker3D" parent="SpawnPoints" unique_id=1474141772]
+transform = Transform3D(-0.5, 0, -0.866025, 0, 1, 0, 0.866025, 0, -0.5, 1212.436, 0, -700)

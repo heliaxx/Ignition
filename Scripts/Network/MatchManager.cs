@@ -11,6 +11,10 @@ public partial class MatchManager : Node
 	public const string DeathmatchLevel = "res://Scenes/Levels/LevelDeathmatch.tscn";
 	public const string MenuScene = "res://Scenes/UI/Menus/MainMenu.tscn";
 
+	// Each needs spawn points for a full roster. The first is where a new lobby starts.
+	public static readonly string[] DeathmatchArenas = { "Outpost", "CloseQuarters", "OpenSpace", "AsteroidBelt" };
+	private const string DefaultBackground = Worlds.RandomBackground;
+
 	public static MatchManager Instance { get; private set; }
 
 	public override void _Ready()

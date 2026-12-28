@@ -69,8 +69,8 @@ public partial class LevelSkirmish : BaseLevel
 
 	private void SpawnEnemies()
 	{
-		var spawnArea = GetNodeOrNull<Area3D>("SpawnArea");
-		var spawnShape = GetNodeOrNull<CollisionShape3D>("SpawnArea/CollisionShape3D");
+		var spawnArea = Arena.GetNodeOrNull<Area3D>("SpawnArea");
+		var spawnShape = Arena.GetNodeOrNull<CollisionShape3D>("SpawnArea/CollisionShape3D");
 		CylinderShape3D cylinder = null;
 		if (spawnShape != null) cylinder = spawnShape.Shape as CylinderShape3D;
 		float radius = cylinder?.Radius ?? 600f;
@@ -98,6 +98,8 @@ public partial class LevelSkirmish : BaseLevel
 			// Placed before it enters the tree: a body moved after joining the physics world pays
 			// for it with a very slow first collision query.
 			enemy.Position = ToLocal(pos);
+			Vector3 toPlayer = Player.GlobalPosition - pos;
+			enemy.Basis = Basis.LookingAt(toPlayer, Portal.SafeUp(toPlayer));
 			AddChild(enemy);
 			enemy.Died += () =>
 			{

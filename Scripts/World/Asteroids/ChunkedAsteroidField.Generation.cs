@@ -4,8 +4,8 @@ using System.Collections.Generic;
 
 public partial class ChunkedAsteroidField
 {
-    // Pure computation — safe on a worker thread: the Godot types used here are value-type
-    // structs, and _asteroidMeshes and _clearancePoints are set once in _Ready.
+    // The worker thread builds the chunk data, then the main thread creates Godot nodes from it.
+    // The worker does not touch any Godot objects.
     private ChunkBuildResult ComputeChunkData(Vector3I coord, HashSet<ulong> destroyedSnapshot)
     {
         ulong chunkSeed = GenerateChunkSeed(coord);
@@ -42,6 +42,9 @@ public partial class ChunkedAsteroidField
                 if (pos.DistanceSquaredTo(cp) < radiusSq) { cleared = true; break; }
             }
             if (cleared) continue;
+
+            float rockRadius = meshCount > 0 ? scale * _meshRadii[meshVariant] : 0f;
+            if (TouchesClearanceBox(pos, rockRadius)) continue;
 
             asteroids.Add(new AsteroidInstance
             {
@@ -148,12 +151,44 @@ public partial class ChunkedAsteroidField
     private void SnapshotClearancePoints()
     {
         var points = new List<Vector3> { ToLocal(_player.GlobalPosition) };
+        var boxes = new List<Aabb>();
 
         if (SpawnExclusionZones != null)
+        {
             foreach (var zone in SpawnExclusionZones)
-                if (zone != null) points.Add(ToLocal(zone.GlobalPosition));
+            {
+                if (zone == null) continue;
+                points.Add(ToLocal(zone.GlobalPosition));
+                AddMeshBoxes(zone, boxes);
+            }
+        }
 
         _clearancePoints = points.ToArray();
+        _clearanceBoxes = boxes.ToArray();
+    }
+
+    // A station spans past SpawnExclusionRadius, so each of its meshes
+    // keeps rocks out of its own bounding box.
+    private void AddMeshBoxes(Node node, List<Aabb> boxes)
+    {
+        if (node is MeshInstance3D mesh)
+        {
+            Transform3D meshToField = GlobalTransform.AffineInverse() * mesh.GlobalTransform;
+            boxes.Add(meshToField * mesh.GetAabb());
+        }
+
+        foreach (Node child in node.GetChildren())
+            AddMeshBoxes(child, boxes);
+    }
+
+    private bool TouchesClearanceBox(Vector3 pos, float rockRadius)
+    {
+        foreach (var box in _clearanceBoxes)
+        {
+            if (box.Grow(rockRadius).HasPoint(pos))
+                return true;
+        }
+        return false;
     }
 
     // 21 bits per axis: ±1M chunks, far past anything reachable.

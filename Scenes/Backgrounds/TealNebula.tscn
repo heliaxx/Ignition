@@ -1,0 +1,93 @@
+[gd_scene format=3 uid="uid://b54aa0a36rlfb"]
+
+[ext_resource type="Texture2D" uid="uid://cqydo23k422jy" path="res://Imports/Skyboxes/deb65w9-4b493ab4-88e0-4018-8c7f-e183e1a78a80.png" id="3_02vup"]
+[ext_resource type="Texture2D" uid="uid://c51nua2o0hp6v" path="res://Imports/Planets/gas_giant/gas_giant_cream.png" id="10_wh56p"]
+[ext_resource type="Texture2D" uid="uid://byh22h6q3rc0d" path="res://Imports/Planets/earth/textures/Material_62_emissive.jpeg" id="11_n0ucd"]
+[ext_resource type="Texture2D" uid="uid://b1318syjhu2cq" path="res://Imports/Planets/Rings/2k_saturn_ring_alpha.png" id="12_ringt"]
+[ext_resource type="Shader" uid="uid://vxoc6h16dya7" path="res://Shaders/SpaceShader.gdshader" id="sky_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_TealNebula"]
+shader = ExtResource("sky_shader")
+shader_parameter/sky_tex = ExtResource("3_02vup")
+shader_parameter/sky_energy = 0.4
+shader_parameter/sky_tint = Color(0.8, 1, 1, 1)
+shader_parameter/sky_saturation = 0.5
+shader_parameter/sky_hue_shift = -25.0
+shader_parameter/star_enabled = true
+shader_parameter/star_pos = Vector3(1500, -1240, -460)
+shader_parameter/star_color = Color(0.6, 0.8, 1, 1)
+shader_parameter/star_core_color = Color(0.97, 0.99, 1, 1)
+shader_parameter/star_disc_size = 0.004
+shader_parameter/star_disc_softness = 0.3
+shader_parameter/star_halo_strength = 0.7
+shader_parameter/star_halo_falloff = 90.0
+shader_parameter/star_glare_strength = 0.2
+shader_parameter/planet_enabled = true
+shader_parameter/planet_albedo_tex = ExtResource("10_wh56p")
+shader_parameter/planet_night_tex = ExtResource("11_n0ucd")
+shader_parameter/planet_direction = Vector3(-0.5, -0.6, 1)
+shader_parameter/planet_distance = 14.0
+shader_parameter/planet_radius = 7.0
+shader_parameter/planet_rotation = 0.4
+shader_parameter/planet_tint = Color(0.95, 0.97, 1, 1)
+shader_parameter/planet_night_strength = 0.0
+shader_parameter/planet_clouds_strength = 0.0
+shader_parameter/atmosphere_color = Color(0.8, 0.88, 0.95, 1)
+shader_parameter/atmosphere_strength = 0.3
+shader_parameter/atmosphere_falloff = 4.0
+shader_parameter/atmosphere_sunset_color = Color(0, 0, 0, 1)
+shader_parameter/ring_enabled = true
+shader_parameter/ring_texture = ExtResource("12_ringt")
+shader_parameter/ring_normal = Vector3(0.4, 0.5, 0.2)
+shader_parameter/ring_inner_radius = 10.000000149012
+shader_parameter/ring_outer_radius = 25.00000037253
+shader_parameter/ring_color = Color(0.78, 0.78, 0.78, 1)
+shader_parameter/ring_opacity = 0.8
+
+[sub_resource type="Sky" id="Sky_TealNebula"]
+sky_material = SubResource("ShaderMaterial_TealNebula")
+
+[sub_resource type="Environment" id="Environment_TealNebula"]
+background_mode = 2
+sky = SubResource("Sky_TealNebula")
+sky_rotation = Vector3(0, 3.14159, 0)
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.88, 0.95, 1)
+ambient_light_energy = 0.12
+reflected_light_source = 1
+tonemap_mode = 2
+ssao_enabled = true
+ssao_detail = 1.0
+ssao_sharpness = 0.8
+glow_enabled = true
+glow_levels/1 = 7.1
+glow_levels/2 = 7.35
+glow_levels/3 = 6.45
+glow_levels/4 = 6.69
+glow_levels/5 = 2.85
+glow_levels/7 = 6.85
+glow_normalized = true
+glow_mix = 0.113
+glow_blend_mode = 0
+glow_hdr_threshold = 2.0
+glow_hdr_luminance_cap = 256.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0
+volumetric_fog_albedo = Color(0.6, 0.85, 0.9, 1)
+volumetric_fog_emission_energy = 0.0
+volumetric_fog_gi_inject = 0.0
+volumetric_fog_length = 400.0
+volumetric_fog_temporal_reprojection_enabled = false
+volumetric_fog_temporal_reprojection_amount = 0.5
+
+[node name="Background" type="Node3D" unique_id=1411165351]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=363164205]
+environment = SubResource("Environment_TealNebula")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=748724923]
+transform = Transform3D(-0.573577, 0, -0.819152, 0, 1, 0, 0.819152, 0, -0.573577, 0, 0, -20)
+light_color = Color(0.85, 0.92, 1, 1)
+light_energy = 1.2
+light_bake_mode = 0
+sky_mode = 1

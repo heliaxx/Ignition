@@ -56,7 +56,7 @@ public partial class ChunkedAsteroidField : Node3D
 
     [ExportGroup("Spawn Clearance")]
     [Export]
-    public Node3D[] SpawnExclusionZones; // Asteroids will not spawn within SpawnExclusionRadius of these nodes
+    public Node3D[] SpawnExclusionZones; // Asteroids will not spawn within SpawnExclusionRadius of these nodes, or touching their meshes
 
     [Export]
     public float SpawnExclusionRadius = 200f; // Minimum spawn distance from exclusion zones
@@ -110,6 +110,7 @@ public partial class ChunkedAsteroidField : Node3D
     // Field-local points kept clear of asteroids, captured once in _Ready: a clearance point
     // that moved would re-roll a chunk every time it reloaded.
     private Vector3[] _clearancePoints = Array.Empty<Vector3>();
+    private Aabb[] _clearanceBoxes = Array.Empty<Aabb>(); // field-local mesh bounds of the exclusion zones
 
     // Forward look-ahead: smoothed travel direction tracked from per-frame position delta
     private Vector3 _playerTravelDir = Vector3.Zero;

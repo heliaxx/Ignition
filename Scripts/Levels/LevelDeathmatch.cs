@@ -8,6 +8,7 @@ public partial class LevelDeathmatch : BaseLevel
 {
 	private const string ShipScene = "res://Scenes/Ships/PlayerShip.tscn";
 
+	protected override bool UsesArenaBounds => true;
 	protected override int LocalParticipantId => NetworkManager.Instance.LocalPeerId;
 	protected override string LocalParticipantName =>
 		NetworkManager.Instance.NameOf(NetworkManager.Instance.LocalPeerId);
@@ -20,7 +21,8 @@ public partial class LevelDeathmatch : BaseLevel
 	// set any later would arrive after the arena had already been built.
 	public override void _EnterTree()
 	{
-		var asteroids = GetNodeOrNull<ChunkedAsteroidField>("ChunkedAsteroidField");
+		base._EnterTree();
+		var asteroids = Arena.GetNodeOrNull<ChunkedAsteroidField>("ChunkedAsteroidField");
 		if (asteroids != null) asteroids.WorldSeed = MatchManager.Instance.WorldSeed;
 	}
 
@@ -28,7 +30,7 @@ public partial class LevelDeathmatch : BaseLevel
 	{
 		base._Ready();
 
-		_spawnPoints = GetNodeOrNull<Node3D>("SpawnPoints");
+		_spawnPoints = Arena.GetNodeOrNull<Node3D>("SpawnPoints");
 		if (_spawnPoints == null || _spawnPoints.GetChildCount() == 0)
 			GD.PushError("LevelDeathmatch: no SpawnPoints, every ship will start on the origin");
 

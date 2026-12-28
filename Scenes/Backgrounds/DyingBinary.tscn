@@ -1,0 +1,156 @@
+[gd_scene format=3 uid="uid://d4gc2gkkhlagg"]
+
+[ext_resource type="Texture2D" uid="uid://bgr2fqq3vshge" path="res://Imports/Skyboxes/uploads_files_4110099_nebula-1.png" id="5_rtn8v"]
+[ext_resource type="Texture2D" uid="uid://eqbd7lweaw6q" path="res://Imports/Planets/earth/textures/Material_62_baseColor.png" id="10_wh56p"]
+[ext_resource type="Texture2D" uid="uid://byh22h6q3rc0d" path="res://Imports/Planets/earth/textures/Material_62_emissive.jpeg" id="11_n0ucd"]
+[ext_resource type="Texture2D" uid="uid://b1318syjhu2cq" path="res://Imports/Planets/Rings/2k_saturn_ring_alpha.png" id="12_ringt"]
+[ext_resource type="Shader" uid="uid://djwa6kk1sbxg3" path="res://Shaders/SpaceShaderBlackHole.gdshader" id="sky_shader"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_hole"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_hole"]
+noise = SubResource("FastNoiseLite_hole")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7645s"]
+shader = ExtResource("sky_shader")
+shader_parameter/sky_tex = ExtResource("5_rtn8v")
+shader_parameter/sky_energy = 1.15
+shader_parameter/sky_tint = Color(1, 0.8, 0.7, 1)
+shader_parameter/sky_saturation = 1.0
+shader_parameter/sky_hue_shift = 0.0
+shader_parameter/star_enabled = false
+shader_parameter/star_pos = Vector3(2000, 0, 1000)
+shader_parameter/star_color = Color(1, 0.649088, 0.349364, 1)
+shader_parameter/star_core_color = Color(1, 0.933333, 0.933333, 1)
+shader_parameter/star_disc_size = 0.004
+shader_parameter/star_disc_softness = 1.2
+shader_parameter/star_halo_strength = 1.4
+shader_parameter/star_halo_falloff = 40.0
+shader_parameter/star_glare_strength = 0.22
+shader_parameter/planet_enabled = false
+shader_parameter/planet_albedo_tex = ExtResource("10_wh56p")
+shader_parameter/planet_night_tex = ExtResource("11_n0ucd")
+shader_parameter/planet_direction = Vector3(-6.66, -2, -24)
+shader_parameter/planet_distance = 14.0
+shader_parameter/planet_radius = 6.0
+shader_parameter/planet_rotation = 0.15
+shader_parameter/planet_tint = Color(1, 1, 1, 1)
+shader_parameter/planet_night_strength = 0.75
+shader_parameter/planet_clouds_strength = 0.0
+shader_parameter/atmosphere_color = Color(0.561713, 0.710745, 1, 1)
+shader_parameter/atmosphere_strength = 0.7
+shader_parameter/atmosphere_falloff = 5.0
+shader_parameter/atmosphere_sunset_color = Color(0, 0, 0, 1)
+shader_parameter/ring_enabled = false
+shader_parameter/ring_texture = ExtResource("12_ringt")
+shader_parameter/ring_normal = Vector3(-0.1, 1, 0.015)
+shader_parameter/ring_inner_radius = 6.9
+shader_parameter/ring_outer_radius = 20.1
+shader_parameter/ring_color = Color(0.785271, 0.7416, 0.654445, 1)
+shader_parameter/ring_opacity = 0.8
+shader_parameter/black_hole_enabled = true
+shader_parameter/black_hole_direction = Vector3(-5, 0.4, -2)
+shader_parameter/black_hole_distance = 12.0
+shader_parameter/black_hole_axis = Vector3(-0.15, 0.4, 0.1)
+shader_parameter/black_hole_noise = SubResource("NoiseTexture2D_hole")
+shader_parameter/spin = 0.4
+shader_parameter/shadow_asymmetry = 0.5
+shader_parameter/shadow_oblateness = 0.5
+shader_parameter/frame_drag_strength = 0.5
+shader_parameter/doppler_beaming = 1.0
+shader_parameter/warp_falloff = 5.00000021375
+shader_parameter/warp_strength = 1.4000000665
+shader_parameter/warp_inner_edge = 0.3
+shader_parameter/color_core = Color(1, 0.97, 0.92, 1)
+shader_parameter/brightness_core = 4.5
+shader_parameter/color_hot = Color(1, 0.84, 0.66, 1)
+shader_parameter/brightness_hot = 2.4
+shader_parameter/color_mid = Color(1, 0.6, 0.4, 1)
+shader_parameter/brightness_mid = 1.9
+shader_parameter/color_cool = Color(0.95, 0.42, 0.28, 1)
+shader_parameter/brightness_cool = 1.5
+shader_parameter/color_outer = Color(0.75, 0.22, 0.12, 1)
+shader_parameter/brightness_outer = 0.85
+shader_parameter/color_edge = Color(0.35, 0.06, 0.06, 1)
+shader_parameter/brightness_edge = 0.5
+shader_parameter/gradient_stop0 = 0.08
+shader_parameter/gradient_stop1 = 0.25
+shader_parameter/gradient_stop2 = 0.55
+shader_parameter/gradient_stop3 = 0.8
+shader_parameter/color_saturation = 1.0
+shader_parameter/shadow_color = Color(0.007857335, 0.048530325, 0.10041464, 1)
+shader_parameter/grav_redshift_strength = 0.35
+shader_parameter/turbulence_strength = 0.06000000285
+shader_parameter/turbulence_scale = 2.5
+shader_parameter/turbulence_speed = 0.2000000095
+shader_parameter/disk_speed = 0.1200000057
+shader_parameter/inner_spin = 0.400000019
+shader_parameter/density_heat_strength = 0.55
+shader_parameter/density_heat_power = 0.3
+shader_parameter/rs = 0.7
+shader_parameter/tidal_star_enabled = true
+shader_parameter/tidal_star_visible = true
+shader_parameter/tidal_star_angle = 85.0000040375
+shader_parameter/tidal_star_orbit = 10.00000011875
+shader_parameter/tidal_star_size = 0.80000003474012
+shader_parameter/tidal_star_stretch = 2.0
+shader_parameter/tidal_star_color = Color(1, 0.40609023, 0.31077832, 1)
+shader_parameter/tidal_star_brightness = 12.00000057
+shader_parameter/tidal_stream_sweep = 280.00001187500004
+shader_parameter/tidal_stream_width = 1.0000000409802299
+shader_parameter/tidal_stream_brightness = 0.6000000285
+shader_parameter/tidal_stream_clumpiness = 0.800000038
+shader_parameter/tidal_stream_speed = 1.5
+shader_parameter/tidal_funnel_length = 1.2
+
+[sub_resource type="Sky" id="Sky_w7017"]
+sky_material = SubResource("ShaderMaterial_7645s")
+process_mode = 2
+
+[sub_resource type="Environment" id="Environment_r05y7"]
+background_mode = 2
+sky = SubResource("Sky_w7017")
+sky_rotation = Vector3(0, 3.14159, 0)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.72, 0.6, 1)
+ambient_light_energy = 0.18
+reflected_light_source = 1
+tonemap_mode = 2
+ssao_enabled = true
+ssao_detail = 1.0
+ssao_sharpness = 0.8
+glow_enabled = true
+glow_levels/1 = 7.1
+glow_levels/2 = 7.35
+glow_levels/3 = 6.45
+glow_levels/4 = 6.69
+glow_levels/5 = 2.85
+glow_levels/7 = 6.85
+glow_normalized = true
+glow_mix = 0.113
+glow_blend_mode = 0
+glow_hdr_threshold = 2.0
+glow_hdr_luminance_cap = 256.0
+fog_sun_scatter = 0.45
+fog_aerial_perspective = 0.19
+fog_sky_affect = 0.0
+fog_height = 300.0
+fog_height_density = 0.002
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0
+volumetric_fog_albedo = Color(0.9923268, 0.8713972, 0.70300174, 1)
+volumetric_fog_emission_energy = 0.0
+volumetric_fog_gi_inject = 0.0
+volumetric_fog_length = 1500.0
+
+[node name="Background" type="Node3D" unique_id=54162300]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1773659853]
+environment = SubResource("Environment_r05y7")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1551429100]
+light_color = Color(1, 0.7, 0.52, 1)
+light_energy = 1.1
+light_bake_mode = 0
+sky_mode = 1

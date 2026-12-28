@@ -56,7 +56,7 @@ public partial class LevelRush : BaseLevel
 		_multiplierLabel = GetNodeOrNull<Label>("ScoreHUD/MultiplierLabel");
 		_speedLabel = GetNodeOrNull<Label>("ScoreHUD/SpeedLabel");
 		_ringIndicator = GetNodeOrNull<RingIndicator>("ScoreHUD/RingIndicator");
-		_field = GetNodeOrNull<ChunkedAsteroidField>("ChunkedAsteroidField");
+		_field = Arena.GetNodeOrNull<ChunkedAsteroidField>("ChunkedAsteroidField");
 
 		_highScore = ConfigFileHandler.Instance?.LoadRushHighScore() ?? 0;
 		_savedHighScore = _highScore;

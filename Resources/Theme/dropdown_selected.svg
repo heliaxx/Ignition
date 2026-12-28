@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="16" viewBox="0 0 12 16">
+  <!-- The dark outline keeps it visible on the gold highlight of the hovered row. -->
+  <path d="M3 2 L9.5 8 L3 14" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M3 2 L9.5 8 L3 14" fill="none" stroke="#E4B756" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>

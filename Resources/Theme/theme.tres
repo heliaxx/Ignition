@@ -1,6 +1,7 @@
 [gd_resource type="Theme" format=3 uid="uid://brj8jmsa6vurj"]
 
 [ext_resource type="FontFile" uid="uid://dp75um7jdyrun" path="res://Imports/Fonts/Eurostile.ttf" id="1_lv0qn"]
+[ext_resource type="Texture2D" uid="uid://di64y6l6gugtl" path="res://Resources/Theme/dropdown_selected.svg" id="2_selected"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ip8po"]
 content_margin_left = 20.0
@@ -48,8 +49,32 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="Gradient" id="Gradient_popup_clear"]
+colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_popup_unchecked"]
+gradient = SubResource("Gradient_popup_clear")
+width = 12
+height = 12
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x1dlj"]
 bg_color = Color(0.894118, 0.717647, 0.337255, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_popup_panel"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.1, 0.1, 0.1, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.894118, 0.717647, 0.337255, 0.55)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [resource]
 default_font = ExtResource("1_lv0qn")
@@ -70,6 +95,13 @@ CheckBox/styles/hover = SubResource("StyleBoxFlat_cb_hover")
 CheckBox/styles/hover_pressed = SubResource("StyleBoxFlat_cb_pressed")
 CheckBox/styles/normal = SubResource("StyleBoxFlat_cb_normal")
 CheckBox/styles/pressed = SubResource("StyleBoxFlat_cb_pressed")
+PopupMenu/colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
+PopupMenu/colors/font_hover_color = Color(0, 0, 0, 1)
+PopupMenu/constants/v_separation = 8
+PopupMenu/icons/radio_checked = ExtResource("2_selected")
+PopupMenu/icons/radio_unchecked = SubResource("GradientTexture2D_popup_unchecked")
+PopupMenu/styles/hover = SubResource("StyleBoxFlat_x1dlj")
+PopupMenu/styles/panel = SubResource("StyleBoxFlat_popup_panel")
 ProgressBar/styles/background = null
 ProgressBar/styles/fill = SubResource("StyleBoxFlat_x1dlj")
 VSlider/icons/tick = null

@@ -21,8 +21,13 @@ public partial class BaseLevel : Node3D
 	// Where the level's own origin is now. Origin shifts move it along with the rest of the world.
 	public Vector3 MapCenter { get; private set; } = Vector3.Zero;
 
+	protected Arena Arena { get; private set; }
+
 	// A sphere around MapCenter that ships must stay within; 0 leaves the level unbounded.
-	[Export] public float BoundsRadius = 0f;
+	public float BoundsRadius { get; private set; }
+
+	// Only matches keep ships inside the arena; the PVE modes do not use bounds.
+	protected virtual bool UsesArenaBounds => false;
 
 	public bool IsOutOfBounds(Vector3 point) =>
 		BoundsRadius > 0f && point.DistanceSquaredTo(MapCenter) > BoundsRadius * BoundsRadius;
@@ -43,6 +48,34 @@ public partial class BaseLevel : Node3D
 		("res://Scenes/Weapons/LaserWeapon.tscn", 1f),
 		("res://Scenes/Ships/Bengal.tscn", 0.01f),
 	};
+
+	// Before _Ready: the asteroid field builds its first chunks around the player in its own
+	// _Ready, which runs before the level's, so the player must already be at the start.
+	public override void _EnterTree()
+	{
+		if (Worlds.ChosenArena != null) SwapIn("Arena", Worlds.ArenaScene(Worlds.ChosenArena));
+		if (Worlds.ChosenBackground != null) SwapIn("Background", Worlds.BackgroundScene(Worlds.ChosenBackground));
+		Arena = GetNode<Arena>("Arena");
+		BoundsRadius = UsesArenaBounds ? Arena.BoundsRadius : 0f;
+		var start = Arena.GetNode<Node3D>("PlayerStart");
+		GetNode<Node3D>("Player").Transform = Arena.Transform * start.Transform;
+	}
+
+	// Replaces the child saved in the level's scene with the chosen scene, in the same place among
+	// the children. Godot lets _EnterTree add children: they still get _Ready with the rest.
+	private void SwapIn(string childName, string scenePath)
+	{
+		Node saved = GetNode(childName);
+		if (saved.SceneFilePath == scenePath) return;
+
+		Node chosen = GD.Load<PackedScene>(scenePath).Instantiate();
+		chosen.Name = childName;
+		int index = saved.GetIndex();
+		RemoveChild(saved);
+		saved.QueueFree();
+		AddChild(chosen);
+		MoveChild(chosen, index);
+	}
 
 	public override void _Ready()
 	{
@@ -158,18 +191,11 @@ public partial class BaseLevel : Node3D
 
 	protected void SyncDirectionalLight()
 	{
-		var worldEnv = GetNode<WorldEnvironment>("WorldEnvironment");
-		var light = GetNode<DirectionalLight3D>("DirectionalLight3D");
-
+		var worldEnv = GetNode<WorldEnvironment>("Background/WorldEnvironment");
 		Godot.Environment environment = worldEnv.Environment;
-		if (environment == null || environment.Sky == null) return;
-
-		if (environment.Sky.SkyMaterial is ShaderMaterial skyMat)
-		{
-			var sunPos = (Vector3)skyMat.GetShaderParameter("star_pos");
-			var sunDir = sunPos.Normalized();
-			light.LookAtFromPosition(Vector3.Zero, -sunDir, Vector3.Up);
-		}
+		if (environment == null) return;
+		environment.VolumetricFogLength = Arena.VolumetricFogLength;
+		Worlds.AimSunlight(GetNode("Background"));
 	}
 
 	protected void WirePlayerDeath(System.Action onDied)

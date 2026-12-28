@@ -25,23 +25,25 @@ public partial class MatchManager
 
 		long seed = (long)GD.Randi() << 32 | GD.Randi();
 		long spawnSeed = (long)GD.Randi() << 32 | GD.Randi();
+		// Random is settled here, so every peer loads the same background.
+		string backgroundId = Worlds.ResolveBackground(BackgroundId);
 
 		// Offline the same path runs without a peer to send to.
 		if (!NetworkManager.Instance.IsActive)
 		{
 			BeginMatch(levelPath, new[] { NetworkManager.Instance.LocalPeerId }, seed, spawnSeed, KillLimit, TimeLimitMinutes,
-				(int)MatchMode.Deathmatch, new[] { Teams.None });
+				(int)MatchMode.Deathmatch, new[] { Teams.None }, ArenaId, backgroundId);
 			return;
 		}
 
 		int[] order = NetworkManager.Instance.Peers.OrderBy(id => id).ToArray();
 		Rpc(MethodName.BeginMatch, levelPath, order, seed, spawnSeed, KillLimit, TimeLimitMinutes, (int)Mode,
-			order.Select(LobbyTeamOf).ToArray());
+			order.Select(LobbyTeamOf).ToArray(), ArenaId, backgroundId);
 	}
 
 	[Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
 	private void BeginMatch(string levelPath, int[] spawnOrder, long worldSeed, long spawnSeed,
-		int killLimit, int timeLimitMinutes, int mode, int[] teams)
+		int killLimit, int timeLimitMinutes, int mode, int[] teams, string arenaId, string backgroundId)
 	{
 		_spawnOrder = spawnOrder;
 		Mode = (MatchMode)mode;
@@ -49,6 +51,9 @@ public partial class MatchManager
 		for (int i = 0; i < spawnOrder.Length; i++) _matchTeams[spawnOrder[i]] = teams[i];
 		WorldSeed = worldSeed;
 		SpawnSeed = spawnSeed;
+		// An id this build does not list falls back to what the level scene was saved with.
+		Worlds.ChosenArena = Array.IndexOf(DeathmatchArenas, arenaId) >= 0 ? arenaId : null;
+		Worlds.ChosenBackground = Worlds.IndexOf(Worlds.Backgrounds, backgroundId) >= 0 ? backgroundId : null;
 		KillLimit = killLimit;
 		TimeLimitMinutes = timeLimitMinutes;
 		_ready.Clear();

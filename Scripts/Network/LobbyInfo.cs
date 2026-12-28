@@ -8,7 +8,7 @@ using System.Linq;
 // An invite-only EOS lobby is still searchable, so it carries its join code instead and the
 // browser leaves out every lobby that has one.
 public record LobbyInfo(string Host, IReadOnlyList<LobbyInfo.Member> Members, int KillLimit,
-	int TimeLimitMinutes, bool InMatch, string Code, MatchMode Mode)
+	int TimeLimitMinutes, bool InMatch, string Code, MatchMode Mode, string Arena, string Background)
 {
 	public enum MemberState { Host, Ready, Waiting }
 
@@ -20,6 +20,8 @@ public record LobbyInfo(string Host, IReadOnlyList<LobbyInfo.Member> Members, in
 	private const string MinutesKey = "MINUTES";
 	private const string StateKey = "STATE";
 	private const string ModeKey = "MODE";
+	private const string ArenaKey = "ARENA";
+	private const string BackgroundKey = "BACKGROUND";
 	private const string MatchState = "match";
 	public const string CodeKey = "CODE";
 
@@ -38,7 +40,7 @@ public record LobbyInfo(string Host, IReadOnlyList<LobbyInfo.Member> Members, in
 
 		string code = EosManager.Instance.InLobby ? EosManager.Instance.LobbyCode : "";
 		return new LobbyInfo(net.NameOf(NetworkManager.ServerPeerId), members, match.KillLimit, match.TimeLimitMinutes,
-			match.InMatch, code, match.Mode);
+			match.InMatch, code, match.Mode, match.ArenaId, match.BackgroundId);
 	}
 
 	private static MemberState MemberStateOf(int peerId)
@@ -56,6 +58,8 @@ public record LobbyInfo(string Host, IReadOnlyList<LobbyInfo.Member> Members, in
 		[MinutesKey] = TimeLimitMinutes.ToString(),
 		[StateKey] = InMatch ? MatchState : "lobby",
 		[ModeKey] = ((int)Mode).ToString(),
+		[ArenaKey] = Arena,
+		[BackgroundKey] = Background,
 		[CodeKey] = Code,
 	};
 
@@ -85,7 +89,9 @@ public record LobbyInfo(string Host, IReadOnlyList<LobbyInfo.Member> Members, in
 			read(CodeKey) ?? "",
 			int.TryParse(read(ModeKey), out int mode) && Enum.IsDefined(typeof(MatchMode), mode)
 				? (MatchMode)mode
-				: MatchMode.Deathmatch);
+				: MatchMode.Deathmatch,
+			read(ArenaKey) ?? "",
+			read(BackgroundKey) ?? "");
 	}
 
 	// Tabs and line breaks separate the members and their states.

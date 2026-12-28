@@ -6,6 +6,7 @@
 [sub_resource type="Theme" id="Theme_scenarios"]
 Button/font_sizes/font_size = 30
 Label/font_sizes/font_size = 30
+PopupMenu/font_sizes/font_size = 30
 
 [node name="PveChallenges" type="Control" unique_id=1034776849]
 layout_mode = 3
@@ -86,6 +87,34 @@ autowrap_mode = 3
 [node name="TopScoreLabel" type="Label" parent="Panel/Margin/Columns/Detail" unique_id=1732577757]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.894118, 0.717647, 0.337255, 1)
+
+[node name="ArenaRow" type="HBoxContainer" parent="Panel/Margin/Columns/Detail"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Panel/Margin/Columns/Detail/ArenaRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "ARENA"
+
+[node name="ArenaOption" type="OptionButton" parent="Panel/Margin/Columns/Detail/ArenaRow"]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+
+[node name="BackgroundRow" type="HBoxContainer" parent="Panel/Margin/Columns/Detail"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Panel/Margin/Columns/Detail/BackgroundRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BACKGROUND"
+
+[node name="BackgroundOption" type="OptionButton" parent="Panel/Margin/Columns/Detail/BackgroundRow"]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+mouse_default_cursor_shape = 2
 
 [node name="Spacer" type="Control" parent="Panel/Margin/Columns/Detail" unique_id=727225189]
 layout_mode = 2

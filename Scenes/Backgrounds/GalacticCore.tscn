@@ -1,0 +1,91 @@
+[gd_scene format=3 uid="uid://tcsvbnlp0pa0"]
+
+[ext_resource type="Shader" uid="uid://vxoc6h16dya7" path="res://Shaders/SpaceShader.gdshader" id="sky_shader"]
+[ext_resource type="Texture2D" uid="uid://dxf7detsnv437" path="res://Imports/Skyboxes/hdr.png" id="3_02vup"]
+[ext_resource type="Texture2D" uid="uid://eqbd7lweaw6q" path="res://Imports/Planets/earth/textures/Material_62_baseColor.png" id="10_wh56p"]
+[ext_resource type="Texture2D" uid="uid://byh22h6q3rc0d" path="res://Imports/Planets/earth/textures/Material_62_emissive.jpeg" id="11_n0ucd"]
+[ext_resource type="Texture2D" uid="uid://b1318syjhu2cq" path="res://Imports/Planets/Rings/2k_saturn_ring_alpha.png" id="12_ringt"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_GalacticCore"]
+shader = ExtResource("sky_shader")
+shader_parameter/sky_tex = ExtResource("3_02vup")
+shader_parameter/sky_energy = 2.8
+shader_parameter/sky_tint = Color(0.85, 0.75, 1, 1)
+shader_parameter/sky_saturation = 0.4
+shader_parameter/sky_hue_shift = 0.0
+shader_parameter/star_enabled = false
+shader_parameter/star_pos = Vector3(-208, -12, -1990)
+shader_parameter/star_color = Color(0.919791, 0.661858, 0.426196, 1)
+shader_parameter/star_core_color = Color(1, 0.95, 0.86, 1)
+shader_parameter/star_disc_size = 0.008
+shader_parameter/star_disc_softness = 0.5
+shader_parameter/star_halo_strength = 1.8
+shader_parameter/star_halo_falloff = 26.0
+shader_parameter/star_glare_strength = 0.22
+shader_parameter/planet_enabled = false
+shader_parameter/planet_albedo_tex = ExtResource("10_wh56p")
+shader_parameter/planet_night_tex = ExtResource("11_n0ucd")
+shader_parameter/planet_direction = Vector3(-20, 1, -24)
+shader_parameter/planet_distance = 20.0
+shader_parameter/planet_radius = 6.2
+shader_parameter/planet_rotation = 0.15
+shader_parameter/planet_tint = Color(1, 1, 1, 1)
+shader_parameter/planet_night_strength = 0.75
+shader_parameter/atmosphere_color = Color(0.561713, 0.710745, 1, 1)
+shader_parameter/atmosphere_strength = 0.4
+shader_parameter/atmosphere_falloff = 2.0
+shader_parameter/ring_enabled = false
+shader_parameter/ring_texture = ExtResource("12_ringt")
+shader_parameter/ring_normal = Vector3(0, 1, 0.1)
+shader_parameter/ring_inner_radius = 16.0
+shader_parameter/ring_outer_radius = 26.0
+shader_parameter/ring_color = Color(0.65, 0.6, 0.5, 1)
+shader_parameter/ring_opacity = 0.7
+
+[sub_resource type="Sky" id="Sky_GalacticCore"]
+sky_material = SubResource("ShaderMaterial_GalacticCore")
+
+[sub_resource type="Environment" id="Environment_GalacticCore"]
+background_mode = 2
+sky = SubResource("Sky_GalacticCore")
+sky_rotation = Vector3(0, 3.14159, 0)
+ambient_light_source = 2
+ambient_light_color = Color(0.88, 0.8, 1, 1)
+ambient_light_energy = 0.25
+reflected_light_source = 1
+tonemap_mode = 2
+ssao_enabled = true
+ssao_detail = 1.0
+ssao_sharpness = 0.8
+glow_enabled = true
+glow_levels/1 = 7.1
+glow_levels/2 = 7.35
+glow_levels/3 = 6.45
+glow_levels/4 = 6.69
+glow_levels/5 = 2.85
+glow_levels/7 = 6.85
+glow_normalized = true
+glow_mix = 0.113
+glow_blend_mode = 0
+glow_hdr_threshold = 2.0
+glow_hdr_luminance_cap = 256.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0
+volumetric_fog_albedo = Color(0.88, 0.8, 1, 1)
+volumetric_fog_emission_energy = 0.0
+volumetric_fog_gi_inject = 0.0
+volumetric_fog_length = 400.0
+volumetric_fog_temporal_reprojection_enabled = false
+volumetric_fog_temporal_reprojection_amount = 0.5
+
+[node name="Background" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=891502802]
+environment = SubResource("Environment_GalacticCore")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=203575364]
+transform = Transform3D(-0.573577, 0, -0.819152, 0, 1, 0, 0.819152, 0, -0.573577, 0, 0, -20)
+light_bake_mode = 0
+sky_mode = 1
+light_color = Color(0.9, 0.82, 1, 1)
+light_energy = 1.1

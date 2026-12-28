@@ -48,6 +48,8 @@ public partial class MultiplayerPanel : Control
 	private OptionButton _mode;
 	private OptionButton _killLimit;
 	private OptionButton _timeLimit;
+	private OptionButton _arena;
+	private OptionButton _background;
 	private VBoxContainer _players;
 	private Button _joinLobby;
 	private Button _ready;
@@ -90,6 +92,8 @@ public partial class MultiplayerPanel : Control
 		_mode = (OptionButton)FindChild("ModeOption");
 		_killLimit = (OptionButton)FindChild("KillLimitOption");
 		_timeLimit = (OptionButton)FindChild("TimeLimitOption");
+		_arena = (OptionButton)FindChild("ArenaOption");
+		_background = (OptionButton)FindChild("BackgroundOption");
 		_players = (VBoxContainer)FindChild("PlayersBox");
 		_joinLobby = (Button)FindChild("JoinLobbyButton");
 		_ready = (Button)FindChild("ReadyButton");
@@ -115,6 +119,10 @@ public partial class MultiplayerPanel : Control
 		_mode.AddItem("TEAM DEATHMATCH");
 		FillLimits(_killLimit, KillLimits, "{0} KILLS");
 		FillLimits(_timeLimit, TimeLimits, "{0} MIN");
+		foreach (string id in MatchManager.DeathmatchArenas)
+			_arena.AddItem(Worlds.NameOf(Worlds.Arenas, id));
+		foreach (Worlds.Entry background in Worlds.Backgrounds)
+			_background.AddItem(background.Name);
 
 		((Button)FindChild("RefreshButton")).Pressed += RefreshGames;
 		((Button)FindChild("BackButton")).Pressed += OnBack;
@@ -136,6 +144,8 @@ public partial class MultiplayerPanel : Control
 		_mode.ItemSelected += index => MatchManager.Instance.SetMode((MatchMode)(int)index);
 		_killLimit.ItemSelected += _ => OnLimitsChanged();
 		_timeLimit.ItemSelected += _ => OnLimitsChanged();
+		_arena.ItemSelected += _ => OnWorldChanged();
+		_background.ItemSelected += _ => OnWorldChanged();
 
 		NetworkManager net = NetworkManager.Instance;
 		net.PeerJoined += OnPeerJoined;
@@ -320,6 +330,13 @@ public partial class MultiplayerPanel : Control
 		MatchManager.Instance.SetLimits(KillLimits[_killLimit.Selected], TimeLimits[_timeLimit.Selected]);
 	}
 
+	private void OnWorldChanged()
+	{
+		if (_arena.Selected < 0 || _background.Selected < 0) return;
+		MatchManager.Instance.SetWorld(MatchManager.DeathmatchArenas[_arena.Selected],
+			Worlds.Backgrounds[_background.Selected].Id);
+	}
+
 	private void OnLobbyFailed(string reason)
 	{
 		Refresh();
@@ -387,6 +404,10 @@ public partial class MultiplayerPanel : Control
 		_timeLimit.Selected = Array.IndexOf(TimeLimits, info.TimeLimitMinutes);
 		_killLimit.Disabled = !hosting;
 		_timeLimit.Disabled = !hosting;
+		_arena.Selected = Array.IndexOf(MatchManager.DeathmatchArenas, info.Arena);
+		_background.Selected = Worlds.IndexOf(Worlds.Backgrounds, info.Background);
+		_arena.Disabled = !hosting;
+		_background.Disabled = !hosting;
 		BuildPlayers(info, hosting);
 
 		bool full = info.Members.Count >= NetworkManager.MaxPlayers;

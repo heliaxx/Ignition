@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://c0ginmp23x7pf"]
+
+[ext_resource type="Script" uid="uid://bwpdy447817x3" path="res://Scripts/World/Asteroids/ChunkedAsteroidField.cs" id="9_6rtd5"]
+[ext_resource type="Material" uid="uid://bcjj72a158t5m" path="res://Resources/Materials/FogStreaksMaterial.tres" id="14_fogstreak"]
+[ext_resource type="Script" uid="uid://brl065fjpdwib" path="res://Scripts/Levels/Arena.cs" id="arena_script"]
+
+[node name="Arena" type="Node3D" unique_id=1299921015]
+script = ExtResource("arena_script")
+
+[node name="PlayerStart" type="Marker3D" parent="." unique_id=511586185]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[node name="ChunkedAsteroidField" type="Node3D" parent="." unique_id=1664462103 node_paths=PackedStringArray("SpawnExclusionZones")]
+script = ExtResource("9_6rtd5")
+ChunkSize = 400.0
+CollisionRadius = 3
+MinSpacing = 150.0
+SpawnExclusionZones = []
+LodBias = 10.0
+AsyncApplyPerFrame = 2
+
+[node name="FogStreaks" type="FogVolume" parent="." unique_id=304365451]
+shape = 4
+material = ExtResource("14_fogstreak")

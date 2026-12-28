@@ -30,8 +30,20 @@ public static class MenuUtils
 		{
 			slider.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
 		}
+		if (node is OptionButton dropdown)
+			UsePointingHand(dropdown.GetPopup());
 		foreach (Node child in node.GetChildren())
 			WireControls(child, click);
+	}
+
+	private static void UsePointingHand(Node node)
+	{
+		foreach (Node child in node.GetChildren(includeInternal: true))
+		{
+			if (child is Control control)
+				control.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+			UsePointingHand(child);
+		}
 	}
 
 	private const string CellColor = "cell_color";

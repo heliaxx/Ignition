@@ -1,35 +1,31 @@
-[gd_scene load_steps=6 format=3 uid="uid://bwpphn8333nc7"]
+[gd_scene format=3 uid="uid://bwpphn8333nc7"]
 
-[ext_resource type="Shader" uid="uid://cr3ohp6y420nw" path="res://Shaders/Thruster.gdshader" id="1_fb1h0"]
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_fb1h0"]
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_3k14q"]
-noise = SubResource("FastNoiseLite_fb1h0")
+[ext_resource type="Shader" uid="uid://bh22ab4wenjfu" path="res://Shaders/ThrusterPlume.gdshader" id="1_jet"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_nvuxf"]
 render_priority = 0
-shader = ExtResource("1_fb1h0")
-shader_parameter/fade_power = 1.0
-shader_parameter/uv_middle_point = 0.04
-shader_parameter/noise_texture = SubResource("NoiseTexture2D_3k14q")
-shader_parameter/noise_direction = Vector2(0, 0.5)
-shader_parameter/noise_scale = Vector2(1, 0.04)
-shader_parameter/noise_strength = 0.5
-shader_parameter/primary_color = Color(0.550769, 0.881528, 0.99729, 1)
-shader_parameter/neon_intensity = 8.0
-shader_parameter/fresnel_power = 1.5
-shader_parameter/smoothness = 0.6
-shader_parameter/intensity = 1.0
+shader = ExtResource("1_jet")
+shader_parameter/throttle = 1.0
+shader_parameter/intensity = 1.5
+shader_parameter/seed = 0.0
+shader_parameter/nozzle_color = Color(1, 1, 1, 1)
+shader_parameter/plume_color = Color(0.55, 0.7, 1, 1)
+shader_parameter/tail_color = Color(0.45, 0.35, 1, 1)
+shader_parameter/nozzle_glow = 1.2
+shader_parameter/softness = 2.0
+shader_parameter/shimmer = 0.15
+shader_parameter/streaks = 0.6
+shader_parameter/flow_speed = 6.0
+shader_parameter/core_strength = 0.8
+shader_parameter/max_length = 2.0
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_cone"]
 lightmap_size_hint = Vector2i(17, 19)
 material = SubResource("ShaderMaterial_nvuxf")
-top_radius = 0.0
-cap_top = false
-cap_bottom = false
+custom_aabb = AABB(-0.5, -1, -0.5, 1, 8, 1)
+top_radius = 0.3
 
-[node name="ThrusterFlame" type="MeshInstance3D"]
+[node name="ThrusterFlame" type="MeshInstance3D" unique_id=673375138]
 transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0)
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_cone")

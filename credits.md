@@ -47,6 +47,11 @@ by Game Piggs Creators — [game-piggs.com](https://game-piggs.com/models/)
 **Saturn Ring Texture**
 [Solar System Scope Textures](https://www.solarsystemscope.com/textures/)
 
+## Shaders
+
+**Black Hole** (black hole sky, `BlackHole.gdshaderinc`)
+Adapted from "Black Hole Extended" by HyperJragon — [godotshaders.com](https://godotshaders.com/shader/black-hole-extended/)
+
 ## Audio
 
 **Background Music — Ambient Panoramas**

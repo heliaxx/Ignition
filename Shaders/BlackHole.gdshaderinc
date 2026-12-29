@@ -391,26 +391,28 @@ vec4 black_hole(vec3 eye_dir, out vec3 sky_dir) {
 	float spin_rs = spin * rs;
 	float rs_oblate_base = rs * (1.0 - spin * shadow_oblateness * 0.12);
 
-	vec3 torn_star_pos = vec3(cos(radians(tidal_star_angle)), 0.0, sin(radians(tidal_star_angle))) * tidal_star_orbit;
-	// Away from the star, the stream's density is negligible outside this band and beyond this height.
-	float stream_inner = STREAM_END - 2.1 * tidal_stream_width;
-	float stream_outer = tidal_star_orbit + 0.5 * tidal_stream_width;
-	float stream_half_thickness = 3.5 * STREAM_HEIGHT * tidal_stream_width;
 	float T = 1.0;
 	vec3 L = vec3(0.0);
 
 	// Enough for a ray through a large star's funnel as well as the disk; most rays stop far sooner.
 	for (int i = 0; i < 350; i++) {
-		// Away from both the disk and the hole's pull nothing shows and the ray only drifts with
-		// frame dragging, so it jumps ahead. Each distance is a lower bound, so no jump overshoots.
-		float disk_gap = max(length(lp.xz) - DISK_OUTER, abs(lp.y) - DISK_HALF_THICKNESS);
-		float empty = min(disk_gap, length(lp) - GRAVITY_RADIUS);
+		// How far the ray can travel before it meets any gas. Each distance is a lower bound.
+		float gas_gap = max(length(lp.xz) - DISK_OUTER, abs(lp.y) - DISK_HALF_THICKNESS);
 		if (tidal_star_enabled) {
 			float l_now = length(lp.xz);
 			float stream_gap = max(max(l_now - stream_outer, stream_inner - l_now), abs(lp.y) - stream_half_thickness);
-			float star_gap = length(lp - torn_star_pos) - star_reach;
-			empty = min(empty, min(stream_gap, star_gap));
+			float star_dist = length(lp - torn_star_pos);
+			float tidal_gap = min(stream_gap, star_dist - star_reach);
+			// Inside those loose bounds, the gas's own shape is usually still some way off.
+			if (tidal_gap <= 0.0) {
+				tidal_gap = tidal_shape_gap(lp, star_dist);
+			}
+			gas_gap = min(gas_gap, tidal_gap);
 		}
+
+		// Away from both the gas and the hole's pull nothing shows and the ray only drifts with
+		// frame dragging, so it jumps ahead.
+		float empty = min(gas_gap, length(lp) - GRAVITY_RADIUS);
 		if (empty > 0.0) {
 			vec3 mid = lp + ld * (0.5 * empty);
 			float mid_r = length(mid);
@@ -421,59 +423,82 @@ vec4 black_hole(vec3 eye_dir, out vec3 sky_dir) {
 
 		// Grows 0.5% per step through the sphere; set by distance so the jumps don't change it.
 		float step_size = 0.05 + 0.005 * max(travelled, 0.0);
+		// Rays bend sharply only close to the hole, so further out the steps can be twice as long.
+		step_size *= mix(1.0, 2.0, smoothstep(2.0, 4.0, length(lp)));
+		// Inside the pull but clear of the gas, a step only has to follow the bending, which weakens
+		// with distance. gas_gap was measured before the jump.
+		step_size = max(step_size, min(gas_gap - max(empty, 0.0), 0.08 * length(lp)));
 		travelled += step_size;
+		vec3 step_start = lp;
 		lp += ld * step_size;
 
 		float r = length(lp);
 		float r2 = r * r;
-		float l = length(lp.xz);
-
 		vec3 lp_n = lp / r;
 		float ld_dot = dot(lp_n, ld);
 		float r_clamp = clamp(2.0 - 0.5 * r, 0.0, 1.0);
 		vec3 la = (-1.5 * rs * pow(1.0 + ld_dot, 3.0) * r_clamp * r_clamp) / (r2 * r2) * lp;
 		ld = normalize(ld + (la + frame_drag_strength * spin_rs * cross(SPIN_AXIS, lp) / (max(r, rs) * max(r2, rs * rs))) * step_size);
 
-		bool in_disk = abs(lp.y) < DISK_HALF_THICKNESS && l < DISK_OUTER && l > DISK_INNER - DISK_FADE;
-		bool near_star = tidal_star_enabled && length(lp - torn_star_pos) < star_reach;
+		// The disk's and stream's heights are averaged over the whole step, so everything else is
+		// sampled at its middle.
+		vec3 sp = 0.5 * (step_start + lp);
+		float l = length(sp.xz);
+		// Closest to the disk plane anywhere along the step, as a long step can cross the whole disk.
+		float y_near = min(abs(step_start.y), abs(lp.y));
+		if (step_start.y * lp.y < 0.0) {
+			y_near = 0.0;
+		}
+
+		bool in_disk = y_near < DISK_HALF_THICKNESS && l < DISK_OUTER && l > DISK_INNER - DISK_FADE;
+		bool near_star = tidal_star_enabled && length(sp - torn_star_pos) < star_reach;
 		bool in_stream = near_star
-				|| (tidal_star_enabled && abs(lp.y) < stream_half_thickness && l > stream_inner && l < stream_outer);
+				|| (tidal_star_enabled && y_near < stream_half_thickness && l > stream_inner && l < stream_outer);
 		float ang = 0.0;
 		if (in_disk || in_stream) {
-			ang = atan(lp.z, lp.x);
+			ang = atan(sp.z, sp.x);
 		}
 
 		float d = 0.0;
 		float spin_up = 0.0;
 		if (in_disk) {
 			spin_up = disk_spin_up(l);
-			d = accretion_density(l, ang, lp.y, spin_up);
+			d = accretion_density(l, ang, step_start.y, lp.y, spin_up);
 		}
 		// The torn star's gas: its density, and the light it gives off per unit length.
 		float gas = 0.0;
 		vec3 gas_light = vec3(0.0);
 		if (near_star && tidal_star_visible) {
-			vec4 body = tidal_star_body(lp, torn_star_pos);
+			vec4 body = tidal_star_body(sp, torn_star_pos);
 			gas += body.a;
 			gas_light += body.a * body.rgb;
 		}
 		if (in_stream) {
-			vec4 stream = tidal_stream(lp, l, ang);
+			vec4 stream = tidal_stream(l, ang, step_start.y, lp.y);
 			gas += stream.a;
 			gas_light += stream.a * stream.rgb;
+		}
+
+		vec3 emitted = gas_light;
+		if (in_disk) {
+			float beta = clamp(sqrt(rs / max(l, rs)) * 0.7, 0.0, 0.85) * doppler_beaming;
+			float beaming = pow(max(1.0 + beta * dot(vec3(-sp.z, 0.0, sp.x) / l, -cam_dir), 0.01), 4.0);
+			emitted += d * temperature_color(l, r, d, ang, spin_up) * beaming;
 		}
 
 		float polar_proj = dot(lp_n, SPIN_AXIS);
 		float effective_rs = rs_oblate_base * (1.0 + spin * shadow_asymmetry * 0.18 * dot(lp_n, prograde))
 				+ spin * shadow_oblateness * 0.12 * rs * polar_proj * polar_proj;
-		T *= exp(-(d + gas + 10.0 * clamp((effective_rs - r) * 2.0 + 1.0, 0.0, 1.0)) * step_size);
-
-		if (in_disk) {
-			float beta = clamp(sqrt(rs / max(l, rs)) * 0.7, 0.0, 0.85) * doppler_beaming;
-			float beaming = pow(max(1.0 + beta * dot(vec3(-lp.z, 0.0, lp.x) / l, -cam_dir), 0.01), 4.0);
-			L += T * d * temperature_color(l, r, d, ang, spin_up) * beaming * step_size;
+		float absorption = d + gas + 10.0 * clamp((effective_rs - r) * 2.0 + 1.0, 0.0, 1.0);
+		float step_transmittance = exp(-absorption * step_size);
+		// Light given off along the step is dimmed by the rest of the step, so a long step through
+		// thick gas adds no more light than the gas can show.
+		float glow_length = step_size;
+		if (absorption > 0.0001) {
+			glow_length = (1.0 - step_transmittance) / absorption;
 		}
-		L += T * gas_light * step_size;
+		L += T * emitted * glow_length;
+		T *= step_transmittance;
 
 		bool leaving = r > march_radius && dot(lp, ld) > 0.0;
 		if (T <= 0.005 || leaving) break;
